@@ -57,6 +57,7 @@ import {
 import { LimitationsModal } from "./LimitationsModal";
 import { DossierInspectorModal } from "./DossierInspectorModal";
 import { ObserverOnboardingModal } from "./ObserverOnboardingModal";
+import { PollingUnitSelector } from "./PollingUnitSelector";
 import {
   Activity,
   Camera,
@@ -724,6 +725,51 @@ export function ZeroEyeWorkbench() {
       window.sessionStorage.setItem("zeroeye_onboarding_done", "1");
     }
   }, []);
+
+  const handleEnrollSession = useCallback((session: AuthSession) => {
+    setAuthSession(session);
+    if (typeof window !== "undefined") {
+      window.sessionStorage.setItem(
+        "zeroeye_auth_session",
+        JSON.stringify(session)
+      );
+    }
+  }, []);
+
+  const handleGpsDetectedFromSelector = useCallback(
+    (coords: { lat: number; lon: number; accuracy: number; pu: PollingUnit }) => {
+      setHardwareGps({
+        lat: coords.lat,
+        lon: coords.lon,
+        accuracy: coords.accuracy,
+        acquiredAt: new Date().toISOString(),
+      });
+      setSelectedPu(coords.pu);
+      const binding = checkHardwareGpsBinding(
+        coords.lat,
+        coords.lon,
+        coords.pu
+      );
+      if (binding.isInside) {
+        setGpsStatus(
+          `Location verified at polling unit (within 150m boundary, ±${numberFormatter.format(
+            coords.accuracy
+          )} m)`
+        );
+      } else {
+        const distStr =
+          binding.distanceMeters >= 1000
+            ? `${(binding.distanceMeters / 1000).toFixed(1)} km`
+            : `${binding.distanceMeters} m`;
+        setGpsStatus(
+          `Nearest PU matched (${distStr} from center, ±${numberFormatter.format(
+            coords.accuracy
+          )} m)`
+        );
+      }
+    },
+    []
+  );
 
   useEffect(() => {
     return () => stopHardwareCamera();
@@ -1451,8 +1497,17 @@ export function ZeroEyeWorkbench() {
                   }}
                   className="min-h-11 min-w-0 max-w-[165px] sm:max-w-none truncate rounded-md border border-[#8A99AD] bg-white px-2 py-1 text-xs font-medium text-[#0F172A]"
                 >
+                  {authSession &&
+                    (authSession.userId.startsWith("cit-") ||
+                      authSession.userId.startsWith("cso-")) && (
+                      <option
+                        value={`${authSession.role}:${authSession.userId}`}
+                      >
+                        Enrolled: {authSession.name}
+                      </option>
+                    )}
                   <option value="OBSERVER:obs-ikeja-024">
-                    Observer: Folashade Adeyemi
+                    Demo Observer: Folashade Adeyemi
                   </option>
                   <option value="SUPERVISOR:SUP-YIAGA-104">
                     Supervisor 1: Dr. Amina Bello
@@ -2041,63 +2096,14 @@ export function ZeroEyeWorkbench() {
                   </div>
                 </div>
 
-                {/* Polling Unit Registry Select */}
-                <div>
-                  <label
-                    htmlFor="pu-registry-select"
-                    className="mb-1 block text-xs font-semibold text-[#0F172A]"
-                  >
-                    Polling Unit Boundary Registry (6 Geopolitical Zones)
-                  </label>
-                  <select
-                    id="pu-registry-select"
-                    name="pollingUnitId"
-                    value={selectedPu.id}
-                    onChange={(e) => {
-                      const found = PUBLIC_POLLING_UNITS.find(
-                        (p) => p.id === e.target.value
-                      );
-                      if (found) {
-                        setSelectedPu(found);
-                        if (hardwareGps) {
-                          const binding = checkHardwareGpsBinding(
-                            hardwareGps.lat,
-                            hardwareGps.lon,
-                            found
-                          );
-                          if (binding.isInside) {
-                            setGpsStatus(
-                              `Location verified at polling unit (within 150m boundary, ±${numberFormatter.format(
-                                hardwareGps.accuracy
-                              )} m)`
-                            );
-                          } else {
-                            const distStr =
-                              binding.distanceMeters >= 1000
-                                ? `${(binding.distanceMeters / 1000).toFixed(1)} km`
-                                : `${binding.distanceMeters} m`;
-                            setGpsStatus(
-                              `GPS fix is ${distStr} outside selected polling unit boundary (±${numberFormatter.format(
-                                hardwareGps.accuracy
-                              )} m)`
-                            );
-                          }
-                        } else {
-                          setGpsStatus(
-                            `Bound to ${found.code} 150m Perimeter (${found.state})`
-                          );
-                        }
-                      }
-                    }}
-                    className="min-h-11 w-full rounded-md border border-[#8A99AD] bg-white px-3 py-2 text-xs font-medium text-[#0F172A]"
-                  >
-                    {PUBLIC_POLLING_UNITS.map((pu) => (
-                      <option key={pu.id} value={pu.id}>
-                        {pu.code} — {pu.name} ({pu.state})
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                {/* Nationwide Polling Unit Directory (36 States + FCT + GPS Auto-Detect) */}
+                <PollingUnitSelector
+                  selectedPu={selectedPu}
+                  onSelectPu={handleSelectPollingUnit}
+                  onGpsDetected={handleGpsDetectedFromSelector}
+                  idPrefix="capture-pu"
+                  compact
+                />
 
                 {/* Electoral Act 2022 Taxonomy (Transcript text preserved on change) */}
                 <fieldset>
@@ -3713,8 +3719,10 @@ export function ZeroEyeWorkbench() {
         onClose={handleCloseOnboarding}
         onComplete={handleCloseOnboarding}
         authSession={authSession}
+        onEnrollSession={handleEnrollSession}
         selectedPu={selectedPu}
         onSelectPu={handleSelectPollingUnit}
+        onGpsDetected={handleGpsDetectedFromSelector}
         cameraActive={cameraActive}
         onStartCamera={startHardwareCamera}
         gpsStatus={gpsStatus}
