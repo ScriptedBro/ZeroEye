@@ -1,0 +1,229 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+  --canvas: #f5f7fa;
+  --surface: #ffffff;
+  --surface-subtle: #edf1f7;
+  --optical-well: #11151c;
+  --ink-primary: #0f172a;
+  --ink-secondary: #334155;
+  --ink-muted: #526077;
+  --border-hairline: #dce3ee;
+  --border-control: #8a99ad;
+  --accent-civic: #1e40af;
+  --accent-civic-hover: #1e3a8a;
+  --focus-ring: #2563eb;
+  --status-verified: #0f6e4b;
+  --status-verified-bg: #ecfdf5;
+  --status-verified-border: #6ee7b7;
+  --status-pending: #9a4b06;
+  --status-pending-bg: #fffbeb;
+  --status-pending-border: #fcd34d;
+  --status-tamper: #b91c1c;
+  --status-tamper-bg: #fef2f2;
+  --status-tamper-border: #fca5a5;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+@media (pointer: fine) {
+  html {
+    overscroll-behavior: none;
+  }
+}
+
+body {
+  background-color: var(--canvas);
+  color: var(--ink-primary);
+  font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  margin: 0;
+  -webkit-tap-highlight-color: rgba(30, 64, 175, 0.12);
+}
+
+.font-editorial {
+  font-family: "Newsreader", Georgia, Cambria, "Times New Roman", serif;
+  text-wrap: balance;
+}
+
+.tabular-mono {
+  font-family: "Fira Code", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Interactive Touch & Focus Polish (web-design-guidelines + pro-rules) */
+button,
+a,
+label,
+select,
+input,
+textarea {
+  touch-action: manipulation;
+}
+
+button:not(:disabled),
+select:not(:disabled) {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* Respect Reduced Motion Preference */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Native Dialog Scroll Containment */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background-color: rgba(15, 23, 42, 0.48);
+  backdrop-filter: blur(4px);
+}
+
+dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Forced Colors Accessibility Support */
+@media (forced-colors: active) {
+  .ledger-panel,
+  .status-badge,
+  .table-wrapper {
+    border: 1px solid CanvasText;
+  }
+}
+
+/* Responsive Ledger Table */
+.table-wrapper {
+  overflow: auto;
+  max-inline-size: 100%;
+  max-block-size: calc(100dvh - 210px);
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+  container: triage / inline-size;
+  background: var(--surface);
+  border: 1px solid var(--border-hairline);
+}
+
+.triage-table {
+  inline-size: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  --label-2: "Electoral Act taxonomy";
+  --label-3: "Tamper protection";
+  --label-4: "Location verification";
+  --label-5: "Supervisor review";
+  --label-6: "Recorded at";
+}
+
+/* Zero Horizontal Overflow & Touch Utilities */
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+.scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.draggable-mask {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.resize-handle {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.triage-table thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  background: var(--surface-subtle);
+}
+
+.triage-table tbody th {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  background: var(--surface);
+}
+
+@container triage (inline-size < 640px) {
+  .triage-table,
+  .triage-table thead,
+  .triage-table tbody,
+  .triage-table tr,
+  .triage-table th,
+  .triage-table td {
+    display: block;
+  }
+
+  .triage-table thead {
+    display: none;
+  }
+
+  .triage-table tr {
+    border-block-end: 1px solid var(--border-hairline);
+    padding-block: 0.5rem;
+  }
+
+  .triage-table tbody th {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+    background: var(--surface-subtle);
+  }
+
+  .triage-table td:nth-child(2)::before {
+    content: var(--label-2) ": ";
+    color: var(--ink-muted);
+    font-weight: 500;
+  }
+
+  .triage-table td:nth-child(3)::before {
+    content: var(--label-3) ": ";
+    color: var(--ink-muted);
+    font-weight: 500;
+  }
+
+  .triage-table td:nth-child(4)::before {
+    content: var(--label-4) ": ";
+    color: var(--ink-muted);
+    font-weight: 500;
+  }
+
+  .triage-table td:nth-child(5)::before {
+    content: var(--label-5) ": ";
+    color: var(--ink-muted);
+    font-weight: 500;
+  }
+
+  .triage-table td:nth-child(6)::before {
+    content: var(--label-6) ": ";
+    color: var(--ink-muted);
+    font-weight: 500;
+  }
+}

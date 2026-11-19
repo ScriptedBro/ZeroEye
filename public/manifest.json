@@ -1,0 +1,18 @@
+{
+  "name": "ZeroEye — Zero-Knowledge Election Observer Edge Client",
+  "short_name": "ZeroEye",
+  "description": "Secure Offline Election Observation and Tamper-Protected Reporting for Accredited Observers",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F5F7FA",
+  "theme_color": "#1E40AF",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
