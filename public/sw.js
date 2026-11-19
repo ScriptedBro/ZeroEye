@@ -1,7 +1,8 @@
-const CACHE_NAME = "zeroeye-edge-v3";
+const CACHE_NAME = "zeroeye-edge-v4";
 const PRECACHE_ASSETS = [
   "/",
   "/workbench",
+  "/verifier",
   "/manifest.json",
   "/icon.svg",
   "/zk/zk_location.wasm",
@@ -70,20 +71,18 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // 2. Next.js Static Bundles & Chunks (/_next/static/*) (Cache-First with Network Fetch & Store)
+  // 2. Next.js Static Bundles & Chunks (/_next/static/*) (Network-First with Cache Fallback to prevent stale-chunk hydration mismatches)
   if (url.pathname.startsWith("/_next/static/")) {
     event.respondWith(
-      caches.match(event.request).then(
-        (cached) =>
-          cached ||
-          fetch(event.request).then((res) => {
-            if (res.status === 200) {
-              const clone = res.clone();
-              caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-            }
-            return res;
-          })
-      )
+      fetch(event.request)
+        .then((res) => {
+          if (res.status === 200) {
+            const clone = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+          }
+          return res;
+        })
+        .catch(() => caches.match(event.request))
     );
     return;
   }
