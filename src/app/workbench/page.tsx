@@ -1,5 +1,5 @@
 import { ZeroEyeWorkbench } from "@/components/ZeroEyeWorkbench";
 
 export default function WorkbenchPage() {
-  return <ZeroEyeWorkbench />;
+  return <ZeroEyeWorkbench portalMode="observer" />;
 }

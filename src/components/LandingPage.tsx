@@ -11,7 +11,6 @@ import {
   FileCheck2,
   Globe,
   Info,
-  Layers,
   Lock,
   MapPin,
   Radio,
@@ -115,11 +114,11 @@ export function LandingPage() {
                 </Link>
 
                 <Link
-                  href="/workbench?view=triage"
+                  href="/verifier"
                   className="flex min-h-11 items-center gap-2 rounded-md border border-[#8A99AD] bg-white px-5 py-3 text-xs font-semibold text-[#0F172A] transition-colors hover:bg-[#EDF1F7] sm:text-sm"
                 >
-                  <Layers className="h-4 w-4 text-[#1E40AF]" aria-hidden="true" />
-                  <span>Open Situation Room</span>
+                  <FileCheck2 className="h-4 w-4 text-[#1E40AF]" aria-hidden="true" />
+                  <span>Verify a Dossier Manifest</span>
                 </Link>
               </div>
 
@@ -393,23 +392,24 @@ export function LandingPage() {
             Each role sees only the tools relevant to its operational mandate.
           </p>
 
-          <div className="mt-6 grid gap-4 md:grid-cols-3">
-            <div className="flex flex-col justify-between rounded-lg border border-[#DCE3EE] bg-white p-5">
+          <div className="mt-6 grid gap-4 md:grid-cols-2">
+            <div className="flex flex-col justify-between rounded-lg border border-[#DCE3EE] bg-white p-6">
               <div>
                 <div className="flex h-10 w-10 items-center justify-center rounded-md bg-[#EFF6FF] text-[#1E40AF]">
                   <Camera className="h-5 w-5" aria-hidden="true" />
                 </div>
                 <h3 className="mt-3 text-base font-semibold text-[#0F172A]">
-                  Field Observer
+                  Field Observer App
                 </h3>
                 <p className="mt-1 text-xs leading-relaxed text-[#334155]">
-                  Run the 3-step morning pre-flight check, capture and redact
-                  polling-unit photos, record multilingual notes, and manage
-                  offline SMS anchors.
+                  Verify your identity on-device (Zero-PII PVC/VIN or CSO
+                  Accreditation Code), auto-detect your polling unit across all
+                  36 states + FCT, snap &amp; redact photos, record multilingual
+                  notes, and send 160-character SMS anchors offline.
                 </p>
               </div>
               <Link
-                href="/workbench?view=capture&onboard=1"
+                href="/workbench?onboard=1"
                 className="mt-5 flex min-h-11 items-center justify-center gap-1.5 rounded-md bg-[#1E40AF] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#1E3A8A]"
               >
                 <span>Open Field Capture</span>
@@ -417,45 +417,24 @@ export function LandingPage() {
               </Link>
             </div>
 
-            <div className="flex flex-col justify-between rounded-lg border border-[#DCE3EE] bg-white p-5">
-              <div>
-                <div className="flex h-10 w-10 items-center justify-center rounded-md bg-[#EFF6FF] text-[#1E40AF]">
-                  <Layers className="h-5 w-5" aria-hidden="true" />
-                </div>
-                <h3 className="mt-3 text-base font-semibold text-[#0F172A]">
-                  Situation Room Supervisor
-                </h3>
-                <p className="mt-1 text-xs leading-relaxed text-[#334155]">
-                  Triage incoming dossiers, prioritize manual-review flags,
-                  inspect proofs, and record cryptographic 2-of-2 supervisor
-                  sign-offs.
-                </p>
-              </div>
-              <Link
-                href="/workbench?view=triage"
-                className="mt-5 flex min-h-11 items-center justify-center gap-1.5 rounded-md border border-[#8A99AD] bg-white px-4 py-2 text-xs font-semibold text-[#0F172A] transition-colors hover:bg-[#EDF1F7]"
-              >
-                <span>Open Situation Room</span>
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </Link>
-            </div>
-
-            <div className="flex flex-col justify-between rounded-lg border border-[#DCE3EE] bg-white p-5">
+            <div className="flex flex-col justify-between rounded-lg border border-[#DCE3EE] bg-white p-6">
               <div>
                 <div className="flex h-10 w-10 items-center justify-center rounded-md bg-[#EFF6FF] text-[#1E40AF]">
                   <FileCheck2 className="h-5 w-5" aria-hidden="true" />
                 </div>
                 <h3 className="mt-3 text-base font-semibold text-[#0F172A]">
-                  Independent Forensic Auditor
+                  Independent Forensic Verifier
                 </h3>
                 <p className="mt-1 text-xs leading-relaxed text-[#334155]">
-                  Load any exported <code className="tabular-mono">.zeroeye.json</code>{" "}
-                  manifest, inspect all 8 Merkle leaves, and verify Groth16 and
-                  ECDSA signatures independently in the browser.
+                  Load any exported{" "}
+                  <code className="tabular-mono">.zeroeye.json</code> manifest
+                  to inspect all 8 Merkle leaves and independently verify its
+                  Groth16 location proof and ECDSA signature right in your
+                  browser.
                 </p>
               </div>
               <Link
-                href="/workbench?view=verifier"
+                href="/verifier"
                 className="mt-5 flex min-h-11 items-center justify-center gap-1.5 rounded-md border border-[#8A99AD] bg-white px-4 py-2 text-xs font-semibold text-[#0F172A] transition-colors hover:bg-[#EDF1F7]"
               >
                 <span>Open Forensic Verifier</span>

@@ -42,17 +42,13 @@ import {
   PollingUnit,
   SupervisorSignOff,
   SupportedLanguage,
-  UserRole,
   ZeroEyeDossier,
 } from "@/types/zeroeye";
 import {
-  ACCREDITED_IDENTITIES,
   ACCREDITED_SUPERVISOR_KEYS,
-  createSessionToken,
   getSupervisorCanonicalPayload,
   sessionToAuthHeader,
   signWithEcdsaJwk,
-  USER_ROLES,
 } from "@/lib/auth/session";
 import { LimitationsModal } from "./LimitationsModal";
 import { DossierInspectorModal } from "./DossierInspectorModal";
@@ -202,48 +198,98 @@ const MULTILINGUAL_FIELD_TEMPLATES: Record<
   },
 };
 
-export function ZeroEyeWorkbench() {
-  const [activeTab, setActiveTab] = useState<WorkspaceTab>("capture");
+type PortalMode = "observer" | "situation-room" | "verifier";
+
+interface ZeroEyeWorkbenchProps {
+  portalMode?: PortalMode;
+}
+
+export function ZeroEyeWorkbench({
+  portalMode = "observer",
+}: ZeroEyeWorkbenchProps) {
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>(
+    portalMode === "situation-room"
+      ? "triage"
+      : portalMode === "verifier"
+      ? "verifier"
+      : "capture"
+  );
   const [isOnline, setIsOnline] = useState<boolean>(true);
 
-  // Authenticated Role-Based Access Control Session
-  const [authSession, setAuthSession] = useState<AuthSession | null>(() => {
-    if (typeof window !== "undefined") {
-      const saved = window.sessionStorage.getItem("zeroeye_auth_session");
-      if (saved) {
-        try {
-          const parsed = JSON.parse(saved);
-          if (new Date(parsed.expiresAt).getTime() > Date.now()) {
-            return parsed;
-          }
-        } catch {
-          // ignore
+  // Authenticated Role-Based Access Control Session (loaded from persistent storage; never hardcoded)
+  const [authSession, setAuthSession] = useState<AuthSession | null>(null);
+  const [staffCredentialId, setStaffCredentialId] = useState<string>("");
+  const [staffPasscode, setStaffPasscode] = useState<string>("");
+  const [staffLoginError, setStaffLoginError] = useState<string | null>(null);
+  const [isLoggingInStaff, setIsLoggingInStaff] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const saved =
+      window.localStorage.getItem("zeroeye_auth_session") ||
+      window.sessionStorage.getItem("zeroeye_auth_session");
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved) as AuthSession;
+        if (
+          parsed?.token &&
+          new Date(parsed.expiresAt).getTime() > Date.now()
+        ) {
+          setAuthSession(parsed);
+        } else {
+          window.localStorage.removeItem("zeroeye_auth_session");
+          window.sessionStorage.removeItem("zeroeye_auth_session");
         }
+      } catch {
+        // ignore corrupted session storage
       }
     }
-    // Default to accredited field observer
-    return createSessionToken({
-      userId: "obs-ikeja-024",
-      name: "Folashade Adeyemi",
-      organization: "CLEEN Foundation",
-      role: "OBSERVER",
-    });
-  });
+  }, []);
 
-  const handleSwitchRole = (role: UserRole, userId?: string) => {
-    const identity = ACCREDITED_IDENTITIES.find(
-      (id) => (userId && id.userId === userId) || id.role === role
-    );
-    const session = createSessionToken({
-      userId: identity?.userId ?? `usr-${role.toLowerCase()}-01`,
-      name: identity?.name ?? `${role} User`,
-      organization: identity?.organization ?? "Accredited Election Entity",
-      role,
-      expiresInSeconds: 3600 * 8,
-    });
-    setAuthSession(session);
+  const handleSignOut = useCallback(() => {
+    setAuthSession(null);
+    setDossiers([]);
     if (typeof window !== "undefined") {
-      window.sessionStorage.setItem("zeroeye_auth_session", JSON.stringify(session));
+      window.localStorage.removeItem("zeroeye_auth_session");
+      window.sessionStorage.removeItem("zeroeye_auth_session");
+    }
+  }, []);
+
+  const handleStaffLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setStaffLoginError(null);
+    if (!staffCredentialId.trim() || !staffPasscode) {
+      setStaffLoginError("Enter your accredited Credential ID and passcode.");
+      return;
+    }
+    setIsLoggingInStaff(true);
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          credentialId: staffCredentialId.trim(),
+          passcode: staffPasscode,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setStaffLoginError(data.error || "Authentication failed.");
+        return;
+      }
+      const session = data.session as AuthSession;
+      setAuthSession(session);
+      setStaffPasscode("");
+      if (typeof window !== "undefined") {
+        window.localStorage.setItem(
+          "zeroeye_auth_session",
+          JSON.stringify(session)
+        );
+      }
+    } catch {
+      setStaffLoginError("Unable to reach authentication service.");
+    } finally {
+      setIsLoggingInStaff(false);
     }
   };
 
@@ -362,10 +408,13 @@ export function ZeroEyeWorkbench() {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
     const viewParam = params.get("view") as WorkspaceTab | null;
-    if (
-      viewParam &&
-      ["capture", "triage", "verifier", "outbox"].includes(viewParam)
-    ) {
+    const allowedTabs: WorkspaceTab[] =
+      portalMode === "situation-room"
+        ? ["triage", "verifier"]
+        : portalMode === "verifier"
+        ? ["verifier"]
+        : ["capture", "outbox"];
+    if (viewParam && allowedTabs.includes(viewParam)) {
       setActiveTab(viewParam);
     }
     const dossierParam = params.get("dossier");
@@ -377,12 +426,12 @@ export function ZeroEyeWorkbench() {
       "zeroeye_onboarding_done"
     );
     if (
-      onboardParam === "1" ||
-      (!alreadyOnboarded && (!viewParam || viewParam === "capture"))
+      portalMode === "observer" &&
+      (onboardParam === "1" || !alreadyOnboarded)
     ) {
       setIsOnboardingOpen(true);
     }
-  }, []);
+  }, [portalMode]);
 
   // Sync URL query parameters when workspace or dossier selection changes
   const switchWorkspace = useCallback(
@@ -729,6 +778,10 @@ export function ZeroEyeWorkbench() {
   const handleEnrollSession = useCallback((session: AuthSession) => {
     setAuthSession(session);
     if (typeof window !== "undefined") {
+      window.localStorage.setItem(
+        "zeroeye_auth_session",
+        JSON.stringify(session)
+      );
       window.sessionStorage.setItem(
         "zeroeye_auth_session",
         JSON.stringify(session)
@@ -927,6 +980,15 @@ export function ZeroEyeWorkbench() {
   const handleCaptureAndSeal = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSealing) return;
+    if (!authSession) {
+      setOperationNotice({
+        status: "warn",
+        message:
+          "Please verify your observer identity (PVC/VIN or CSO Accreditation Code) before submitting an observation.",
+      });
+      setIsOnboardingOpen(true);
+      return;
+    }
     setIsSealing(true);
     setOperationNotice(null);
 
@@ -977,10 +1039,7 @@ export function ZeroEyeWorkbench() {
           : hardwareGps.lon
         : selectedPu.centerLon;
 
-      const observerId =
-        authSession?.role === "OBSERVER"
-          ? authSession.userId
-          : "obs-ikeja-024";
+      const observerId = authSession.userId;
 
       const epochId = Math.floor(Date.now() / (1000 * 300)).toString();
       const observerSecretSalt = await deriveDeterministicSalt(observerId, epochId);
@@ -1454,76 +1513,39 @@ export function ZeroEyeWorkbench() {
 
             {/* Right Status & System Boundaries Trigger */}
             <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
-              {/* Demo Persona Switcher */}
-              <div className="flex min-w-0 max-w-full items-center gap-1 rounded-md border border-[#DCE3EE] bg-[#F5F7FA] p-1">
-                <div className="flex shrink-0 items-center gap-1 px-1.5 py-1 text-xs">
-                  <User className="h-3.5 w-3.5 text-[#1E40AF]" aria-hidden="true" />
-                  <span className="hidden lg:inline text-[10px] font-medium text-[#526077]">
-                    Demo Role:
-                  </span>
-                  <span className="hidden md:inline font-semibold text-[#0F172A] truncate max-w-[120px]">
-                    {authSession ? authSession.name : "Guest"}
-                  </span>
-                  {authSession && (
-                    <span className="rounded bg-[#1E40AF] px-1.5 py-0.5 text-[10px] font-bold text-white">
+              {/* Authenticated Account Status */}
+              {authSession ? (
+                <div className="flex min-w-0 max-w-full items-center gap-2 rounded-md border border-[#DCE3EE] bg-[#F5F7FA] px-2.5 py-1">
+                  <div className="flex min-w-0 items-center gap-1.5 text-xs">
+                    <User
+                      className="h-3.5 w-3.5 shrink-0 text-[#1E40AF]"
+                      aria-hidden="true"
+                    />
+                    <span className="max-w-[140px] truncate font-semibold text-[#0F172A]">
+                      {authSession.name}
+                    </span>
+                    <span className="hidden rounded bg-[#1E40AF] px-1.5 py-0.5 text-[10px] font-bold text-white sm:inline">
                       {authSession.role}
                     </span>
-                  )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleSignOut}
+                    className="min-h-11 rounded-md border border-[#8A99AD] bg-white px-2.5 py-1 text-xs font-semibold text-[#0F172A] transition-colors hover:bg-[#EDF1F7]"
+                  >
+                    Sign Out
+                  </button>
                 </div>
-                <select
-                  aria-label="Switch Authenticated Role"
-                  value={
-                    authSession
-                      ? `${authSession.role}:${authSession.userId}`
-                      : "GUEST"
-                  }
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    if (val === "GUEST") {
-                      setAuthSession(null);
-                      if (typeof window !== "undefined") {
-                        window.sessionStorage.removeItem("zeroeye_auth_session");
-                      }
-                    } else {
-                      const [role, userId] = val.split(":");
-                      handleSwitchRole(role as UserRole, userId);
-                      if (
-                        role === "OBSERVER" &&
-                        (activeTab === "triage" || activeTab === "verifier")
-                      ) {
-                        switchWorkspace("capture");
-                      }
-                    }
-                  }}
-                  className="min-h-11 min-w-0 max-w-[165px] sm:max-w-none truncate rounded-md border border-[#8A99AD] bg-white px-2 py-1 text-xs font-medium text-[#0F172A]"
+              ) : portalMode === "observer" ? (
+                <button
+                  type="button"
+                  onClick={() => setIsOnboardingOpen(true)}
+                  className="flex min-h-11 items-center gap-1.5 rounded-md bg-[#1E40AF] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#1E3A8A]"
                 >
-                  {authSession &&
-                    (authSession.userId.startsWith("cit-") ||
-                      authSession.userId.startsWith("cso-")) && (
-                      <option
-                        value={`${authSession.role}:${authSession.userId}`}
-                      >
-                        Enrolled: {authSession.name}
-                      </option>
-                    )}
-                  <option value="OBSERVER:obs-ikeja-024">
-                    Demo Observer: Folashade Adeyemi
-                  </option>
-                  <option value="SUPERVISOR:SUP-YIAGA-104">
-                    Supervisor 1: Dr. Amina Bello
-                  </option>
-                  <option value="SUPERVISOR:SUP-SITROOM-209">
-                    Supervisor 2: Barr. Chidi Nwosu
-                  </option>
-                  <option value="AUDITOR:AUDITOR-EU-401">
-                    Auditor: Elena Vance
-                  </option>
-                  <option value="ADMIN:ADMIN-SYS-001">
-                    Admin: Tariq Danjuma
-                  </option>
-                  <option value="GUEST">Unauthenticated / Guest</option>
-                </select>
-              </div>
+                  <User className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Enroll / Sign In</span>
+                </button>
+              ) : null}
 
               <div className="status-badge hidden sm:flex min-h-11 items-center gap-2 rounded-md border border-[#DCE3EE] bg-[#F5F7FA] px-3 py-1.5 text-xs font-medium whitespace-nowrap text-[#334155]">
                 <span
@@ -1546,41 +1568,44 @@ export function ZeroEyeWorkbench() {
             </div>
           </div>
 
-          {/* Segmented Primary Workspace Switcher (Role-aware; scrollable horizontally on mobile without page overflow) */}
+          {/* Segmented Primary Workspace Switcher (Strictly scoped by portalMode) */}
           <nav
             aria-label="Primary Workspaces"
             className="w-full sm:w-auto flex items-center gap-1.5 overflow-x-auto scrollbar-none rounded-lg border border-[#DCE3EE] bg-[#F5F7FA] p-1"
           >
             {(
-              [
-                { id: "capture", label: "Field Capture", icon: Camera, roles: ["OBSERVER", "SUPERVISOR", "AUDITOR", "ADMIN", "GUEST"] },
-                {
-                  id: "triage",
-                  label: "Situation Room",
-                  icon: Layers,
-                  count: dossiers.length,
-                  roles: ["SUPERVISOR", "AUDITOR", "ADMIN", "GUEST"],
-                },
-                {
-                  id: "verifier",
-                  label: "Forensic Verifier",
-                  icon: FileCheck2,
-                  roles: ["SUPERVISOR", "AUDITOR", "ADMIN", "GUEST"],
-                },
-                {
-                  id: "outbox",
-                  label: "Saved Reports",
-                  icon: Database,
-                  count: outboxRecords.length,
-                  roles: ["OBSERVER", "SUPERVISOR", "AUDITOR", "ADMIN", "GUEST"],
-                },
-              ] as const
-            )
-              .filter((item) => {
-                const currentRole = authSession?.role ?? "GUEST";
-                return (item.roles as readonly string[]).includes(currentRole);
-              })
-              .map((item) => {
+              portalMode === "situation-room"
+                ? ([
+                    {
+                      id: "triage",
+                      label: "Situation Room",
+                      icon: Layers,
+                      count: dossiers.length,
+                    },
+                    {
+                      id: "verifier",
+                      label: "Forensic Verifier",
+                      icon: FileCheck2,
+                    },
+                  ] as const)
+                : portalMode === "verifier"
+                ? ([
+                    {
+                      id: "verifier",
+                      label: "Forensic Verifier",
+                      icon: FileCheck2,
+                    },
+                  ] as const)
+                : ([
+                    { id: "capture", label: "Field Capture", icon: Camera },
+                    {
+                      id: "outbox",
+                      label: "Saved Reports",
+                      icon: Database,
+                      count: outboxRecords.length,
+                    },
+                  ] as const)
+            ).map((item) => {
               const Icon = item.icon;
               const active = activeTab === item.id;
               return (
@@ -2325,80 +2350,89 @@ export function ZeroEyeWorkbench() {
           </div>
         )}
 
-        {/* WORKSPACE 2: SITUATION ROOM LEDGER & FORENSIC DRAWER */}
+        {/* WORKSPACE 2: SITUATION ROOM LEDGER & FORENSIC DRAWER (Internal Portal Only) */}
         {activeTab === "triage" &&
-          (!authSession ? (
-            <div className="mx-auto my-8 max-w-lg rounded-xl border border-[#DCE3EE] bg-white p-6 text-center shadow-sm sm:p-8">
+          (!authSession || authSession.role === "OBSERVER" ? (
+            <div className="mx-auto my-8 max-w-md rounded-xl border border-[#DCE3EE] bg-white p-6 shadow-sm sm:p-8">
               <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#EFF6FF] text-[#1E40AF]">
                 <Shield className="h-6 w-6" aria-hidden="true" />
               </div>
-              <h2 className="mt-4 text-base font-bold text-[#0F172A]">
-                Situation Room Access Restricted
+              <h2 className="mt-4 text-center text-base font-bold text-[#0F172A]">
+                Situation Room Staff Sign-In
               </h2>
-              <p className="mt-2 text-xs leading-relaxed text-[#526077]">
-                The Situation Room triage ledger and supervisor sign-off gate are
-                non-public workspaces. Access is restricted to accredited
-                election supervisors, independent auditors, and administrators.
+              <p className="mt-1.5 text-center text-xs leading-relaxed text-[#526077]">
+                Restricted to accredited CSO supervisors, independent auditors,
+                and system administrators.
               </p>
-              <div className="mt-6 flex flex-col gap-2.5">
+
+              {authSession?.role === "OBSERVER" && (
+                <div className="mt-4 rounded-md border border-[#FCD34D] bg-[#FFFBEB] p-3 text-xs text-[#9A4B06]">
+                  <strong>Access Forbidden (403):</strong> Your current Field
+                  Observer session ({authSession.name}) cannot access Situation
+                  Room operations. Sign in below with accredited staff
+                  credentials.
+                </div>
+              )}
+
+              <form
+                onSubmit={handleStaffLogin}
+                method="POST"
+                className="mt-5 space-y-3"
+              >
+                <div>
+                  <label
+                    htmlFor="staff-credential-id"
+                    className="mb-1 block text-xs font-semibold text-[#0F172A]"
+                  >
+                    Staff Credential ID
+                  </label>
+                  <input
+                    id="staff-credential-id"
+                    name="credentialId"
+                    type="text"
+                    autoComplete="username"
+                    value={staffCredentialId}
+                    onChange={(e) => setStaffCredentialId(e.target.value)}
+                    placeholder="Enter accredited staff ID"
+                    className="tabular-mono min-h-11 w-full rounded-md border border-[#8A99AD] bg-white px-3 py-2 text-xs text-[#0F172A] placeholder-[#526077]"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="staff-passcode"
+                    className="mb-1 block text-xs font-semibold text-[#0F172A]"
+                  >
+                    Access Passcode
+                  </label>
+                  <input
+                    id="staff-passcode"
+                    name="passcode"
+                    type="password"
+                    autoComplete="current-password"
+                    value={staffPasscode}
+                    onChange={(e) => setStaffPasscode(e.target.value)}
+                    placeholder="Enter staff passcode"
+                    className="min-h-11 w-full rounded-md border border-[#8A99AD] bg-white px-3 py-2 text-xs text-[#0F172A] placeholder-[#526077]"
+                  />
+                </div>
+
+                {staffLoginError && (
+                  <p
+                    role="alert"
+                    className="rounded-md border border-[#FCA5A5] bg-[#FEF2F2] px-3 py-2 text-xs font-medium text-[#B91C1C]"
+                  >
+                    {staffLoginError}
+                  </p>
+                )}
+
                 <button
-                  type="button"
-                  onClick={() =>
-                    handleSwitchRole("SUPERVISOR", "SUP-YIAGA-104")
-                  }
-                  className="min-h-11 min-w-[44px] w-full rounded-md bg-[#1E40AF] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#1E3A8A]"
+                  type="submit"
+                  disabled={isLoggingInStaff}
+                  className="min-h-11 w-full rounded-md bg-[#1E40AF] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#1E3A8A] disabled:opacity-50"
                 >
-                  Authenticate as Supervisor 1 (Dr. Amina Bello)
+                  {isLoggingInStaff ? "Verifying Credentials…" : "Sign In"}
                 </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    handleSwitchRole("SUPERVISOR", "SUP-SITROOM-209")
-                  }
-                  className="min-h-11 min-w-[44px] w-full rounded-md border border-[#8A99AD] bg-white px-4 py-2.5 text-xs font-semibold text-[#0F172A] transition-colors hover:bg-[#EDF1F7]"
-                >
-                  Authenticate as Supervisor 2 (Barr. Chidi Nwosu)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleSwitchRole("AUDITOR", "AUDITOR-EU-401")}
-                  className="min-h-11 min-w-[44px] w-full rounded-md border border-[#8A99AD] bg-white px-4 py-2.5 text-xs font-semibold text-[#0F172A] transition-colors hover:bg-[#EDF1F7]"
-                >
-                  Authenticate as Forensic Auditor (Elena Vance)
-                </button>
-              </div>
-            </div>
-          ) : authSession.role === "OBSERVER" ? (
-            <div className="mx-auto my-8 max-w-lg rounded-xl border border-[#FCD34D] bg-[#FFFBEB] p-6 text-center shadow-sm sm:p-8">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#FEF3C7] text-[#9A4B06]">
-                <ShieldAlert className="h-6 w-6" aria-hidden="true" />
-              </div>
-              <h2 className="mt-4 text-base font-bold text-[#9A4B06]">
-                Access Forbidden (403): Observer Role Restricted
-              </h2>
-              <p className="mt-2 text-xs leading-relaxed text-[#78350F]">
-                You are currently signed in as Field Observer ({authSession.name}).
-                Field observers do not have authorization to view the Situation
-                Room triage ledger or sign off on dossiers.
-              </p>
-              <div className="mt-6 flex flex-col gap-2.5">
-                <button
-                  type="button"
-                  onClick={() =>
-                    handleSwitchRole("SUPERVISOR", "SUP-YIAGA-104")
-                  }
-                  className="min-h-11 min-w-[44px] w-full rounded-md bg-[#1E40AF] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#1E3A8A]"
-                >
-                  Switch to Supervisor 1 (Dr. Amina Bello)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleSwitchRole("AUDITOR", "AUDITOR-EU-401")}
-                  className="min-h-11 min-w-[44px] w-full rounded-md border border-[#8A99AD] bg-white px-4 py-2.5 text-xs font-semibold text-[#0F172A] transition-colors hover:bg-[#EDF1F7]"
-                >
-                  Switch to Forensic Auditor (Elena Vance)
-                </button>
-              </div>
+              </form>
             </div>
           ) : (
             <div className="space-y-4">
@@ -2970,32 +3004,18 @@ export function ZeroEyeWorkbench() {
                                 Accredited Supervisor Role Required
                               </p>
                               <p className="mt-1">
-                                Currently signed in as{" "}
-                                {authSession ? authSession.name : "Guest"} (
-                                {authSession?.role || "Unauthenticated"}). Only
-                                accredited election supervisors can cryptographically
-                                sign off on dossiers.
+                                Signed in as {authSession?.name} (
+                                {authSession?.role}). Only accredited election
+                                supervisors can cryptographically co-sign
+                                dossiers.
                               </p>
-                              <div className="mt-2.5 flex flex-wrap gap-2">
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    handleSwitchRole("SUPERVISOR", "SUP-YIAGA-104")
-                                  }
-                                  className="min-h-11 min-w-[44px] rounded-md bg-[#1E40AF] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#1E3A8A]"
-                                >
-                                  Sign as Supervisor 1 (Dr. Amina Bello)
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    handleSwitchRole("SUPERVISOR", "SUP-SITROOM-209")
-                                  }
-                                  className="min-h-11 min-w-[44px] rounded-md border border-[#8A99AD] bg-white px-3 py-1.5 text-xs font-semibold text-[#0F172A] transition-colors hover:bg-[#EDF1F7]"
-                                >
-                                  Sign as Supervisor 2 (Barr. Chidi Nwosu)
-                                </button>
-                              </div>
+                              <button
+                                type="button"
+                                onClick={handleSignOut}
+                                className="mt-2.5 min-h-11 rounded-md border border-[#8A99AD] bg-white px-3 py-1.5 text-xs font-semibold text-[#0F172A] transition-colors hover:bg-[#EDF1F7]"
+                              >
+                                Sign Out to Switch Account
+                              </button>
                             </div>
                           ) : (
                             <>
@@ -3119,46 +3139,26 @@ export function ZeroEyeWorkbench() {
 
         {/* WORKSPACE 3: STANDALONE FORENSIC VERIFIER & INTERACTIVE MERKLE TREE */}
         {activeTab === "verifier" &&
-          (!authSession ? (
-            <div className="mx-auto my-8 max-w-lg rounded-xl border border-[#DCE3EE] bg-white p-6 text-center shadow-sm sm:p-8">
+          (portalMode === "situation-room" && !authSession ? (
+            <div className="mx-auto my-8 max-w-md rounded-xl border border-[#DCE3EE] bg-white p-6 text-center shadow-sm sm:p-8">
               <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#EFF6FF] text-[#1E40AF]">
                 <FileCheck2 className="h-6 w-6" aria-hidden="true" />
               </div>
               <h2 className="mt-4 text-base font-bold text-[#0F172A]">
-                Forensic Verifier Access Restricted
+                Staff Sign-In Required
               </h2>
               <p className="mt-2 text-xs leading-relaxed text-[#526077]">
-                The Forensic Verifier diagnostics workspace requires an
-                authenticated election observer, supervisor, or independent
-                auditor session.
+                Sign in on the Situation Room tab to audit live dossiers, or use
+                the public standalone verifier to verify an exported{" "}
+                <code className="tabular-mono">.zeroeye.json</code> file.
               </p>
-              <div className="mt-6 flex flex-col gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => handleSwitchRole("AUDITOR", "AUDITOR-EU-401")}
-                  className="min-h-11 min-w-[44px] w-full rounded-md bg-[#1E40AF] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#1E3A8A]"
-                >
-                  Authenticate as Forensic Auditor (Elena Vance)
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    handleSwitchRole("SUPERVISOR", "SUP-YIAGA-104")
-                  }
-                  className="min-h-11 min-w-[44px] w-full rounded-md border border-[#8A99AD] bg-white px-4 py-2.5 text-xs font-semibold text-[#0F172A] transition-colors hover:bg-[#EDF1F7]"
-                >
-                  Authenticate as Supervisor (Dr. Amina Bello)
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    handleSwitchRole("OBSERVER", "obs-ikeja-024")
-                  }
-                  className="min-h-11 min-w-[44px] w-full rounded-md border border-[#8A99AD] bg-white px-4 py-2.5 text-xs font-semibold text-[#0F172A] transition-colors hover:bg-[#EDF1F7]"
-                >
-                  Authenticate as Field Observer (Folashade Adeyemi)
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => switchWorkspace("triage")}
+                className="mt-5 min-h-11 w-full rounded-md bg-[#1E40AF] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#1E3A8A]"
+              >
+                Go to Staff Sign-In
+              </button>
             </div>
           ) : (
             <div className="grid gap-5 lg:grid-cols-12">

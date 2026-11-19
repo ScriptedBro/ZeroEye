@@ -322,7 +322,7 @@ export function ObserverOnboardingModal({
               <div className="rounded-lg border border-[#DCE3EE] bg-[#F5F7FA] p-4">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <div className="text-xs font-semibold text-[#0F172A]">
-                    Observer Verification (No Fixed Demo Account)
+                    Verify Your Observer Identity
                   </div>
                   <div className="inline-flex rounded-md border border-[#DCE3EE] bg-white p-0.5">
                     <button
