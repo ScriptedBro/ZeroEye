@@ -1,5 +1,5 @@
-import { ZeroEyeWorkbench } from "@/components/ZeroEyeWorkbench";
+import { LandingPage } from "@/components/LandingPage";
 
 export default function HomePage() {
-  return <ZeroEyeWorkbench />;
+  return <LandingPage />;
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import {
   checkHardwareGpsBinding,
   ELECTORAL_ACT_TAXONOMY,
@@ -55,11 +56,13 @@ import {
 } from "@/lib/auth/session";
 import { LimitationsModal } from "./LimitationsModal";
 import { DossierInspectorModal } from "./DossierInspectorModal";
+import { ObserverOnboardingModal } from "./ObserverOnboardingModal";
 import {
   Activity,
   Camera,
   Check,
   ChevronDown,
+  ClipboardCheck,
   Copy,
   Database,
   EyeOff,
@@ -261,6 +264,8 @@ export function ZeroEyeWorkbench() {
 
   const [cameraActive, setCameraActive] = useState<boolean>(false);
   const [uploadedImageSrc, setUploadedImageSrc] = useState<string | null>(null);
+  const [frameCapturedFromCamera, setFrameCapturedFromCamera] =
+    useState<boolean>(false);
   const [liveFrameHashPreview, setLiveFrameHashPreview] = useState<string>(
     "e3b0c44298fc1c149afbf4c8996fb924"
   );
@@ -313,6 +318,9 @@ export function ZeroEyeWorkbench() {
   );
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [categoryFilter, setCategoryFilter] = useState<string>("ALL");
+  const [triageStatusFilter, setTriageStatusFilter] = useState<
+    "ALL" | "NEEDS_REVIEW" | "AWAITING_SIGNOFF" | "PUBLISHED"
+  >("ALL");
 
   // Accredited Supervisor Sign-Off Form State
   const [supName, setSupName] = useState<string>("");
@@ -346,6 +354,7 @@ export function ZeroEyeWorkbench() {
   // Modals
   const [isLimitationsOpen, setIsLimitationsOpen] = useState<boolean>(false);
   const [modalDossier, setModalDossier] = useState<ZeroEyeDossier | null>(null);
+  const [isOnboardingOpen, setIsOnboardingOpen] = useState<boolean>(false);
 
   // Read URL query parameters on mount for deep-linked state
   useEffect(() => {
@@ -361,6 +370,16 @@ export function ZeroEyeWorkbench() {
     const dossierParam = params.get("dossier");
     if (dossierParam) {
       setSelectedDossierId(dossierParam);
+    }
+    const onboardParam = params.get("onboard");
+    const alreadyOnboarded = window.sessionStorage.getItem(
+      "zeroeye_onboarding_done"
+    );
+    if (
+      onboardParam === "1" ||
+      (!alreadyOnboarded && (!viewParam || viewParam === "capture"))
+    ) {
+      setIsOnboardingOpen(true);
     }
   }, []);
 
@@ -608,6 +627,7 @@ export function ZeroEyeWorkbench() {
         await video.play();
         setCameraActive(true);
         setUploadedImageSrc(null);
+        setFrameCapturedFromCamera(false);
         setStreamResolution({
           w: video.videoWidth || 1280,
           h: video.videoHeight || 720,
@@ -631,6 +651,78 @@ export function ZeroEyeWorkbench() {
       video.srcObject = null;
     }
     setCameraActive(false);
+  }, []);
+
+  // Freeze current live video frame into a still photo for accurate PII masking
+  const handleSnapFrameToMask = useCallback(() => {
+    const video = videoRef.current;
+    const workCanvas = workCanvasRef.current;
+    if (!video || !workCanvas || video.readyState < 2) {
+      setOperationNotice({
+        status: "warn",
+        message: "Live camera frame is still warming up. Try again in a moment.",
+      });
+      return;
+    }
+    const w = video.videoWidth || 1280;
+    const h = video.videoHeight || 720;
+    workCanvas.width = w;
+    workCanvas.height = h;
+    const ctx = workCanvas.getContext("2d");
+    if (!ctx) return;
+    ctx.drawImage(video, 0, 0, w, h);
+    const dataUrl = workCanvas.toDataURL("image/jpeg", 0.92);
+    stopHardwareCamera();
+    setUploadedImageSrc(dataUrl);
+    setFrameCapturedFromCamera(true);
+    setStreamResolution({ w, h });
+    setOperationNotice({
+      status: "ok",
+      message:
+        "Photo captured and frozen. Drag privacy masks over any bystander faces or voter cards, then submit.",
+    });
+  }, [stopHardwareCamera]);
+
+  const handleSelectPollingUnit = useCallback(
+    (found: PollingUnit) => {
+      setSelectedPu(found);
+      if (hardwareGps) {
+        const binding = checkHardwareGpsBinding(
+          hardwareGps.lat,
+          hardwareGps.lon,
+          found
+        );
+        if (binding.isInside) {
+          setGpsStatus(
+            `Location verified at polling unit (within 150m boundary, ±${numberFormatter.format(
+              hardwareGps.accuracy
+            )} m)`
+          );
+        } else {
+          const distStr =
+            binding.distanceMeters >= 1000
+              ? `${(binding.distanceMeters / 1000).toFixed(1)} km`
+              : `${binding.distanceMeters} m`;
+          setGpsStatus(
+            `GPS fix is ${distStr} outside selected polling unit boundary (±${numberFormatter.format(
+              hardwareGps.accuracy
+            )} m)`
+          );
+        }
+      } else {
+        setGpsStatus(
+          `Bound to ${found.code} 150m Perimeter (${found.state})`
+        );
+      }
+    },
+    [hardwareGps]
+  );
+
+  const handleCloseOnboarding = useCallback(() => {
+    setIsOnboardingOpen(false);
+    if (typeof window !== "undefined") {
+      window.sessionStorage.setItem("zeroeye_onboarding_done", "1");
+    }
   }, []);
 
   useEffect(() => {
@@ -756,6 +848,7 @@ export function ZeroEyeWorkbench() {
       if (typeof reader.result === "string") {
         const dataUrl = reader.result;
         setUploadedImageSrc(dataUrl);
+        setFrameCapturedFromCamera(false);
         const img = new Image();
         img.onload = () => {
           setStreamResolution({
@@ -1216,18 +1309,50 @@ export function ZeroEyeWorkbench() {
   const selectedDossier =
     dossiers.find((d) => d.id === selectedDossierId) ?? dossiers[0] ?? null;
 
+  const isDossierNeedsReview = (d: ZeroEyeDossier) =>
+    Boolean(
+      d.edgeAiTriage?.requiresManualReview ||
+        d.edgeAiTriage?.lowConfidenceFallback ||
+        (d.edgeAiTriage?.opticalConfidence ?? d.edgeAiTriage?.confidence ?? 1) <
+          0.6
+    );
+
   const filteredDossiers = dossiers.filter((d) => {
     const category = d.edgeAiTriage?.incident_category ?? "EC8A_Posted_Clean";
-    const transcript = d.edgeAiTriage?.voice_transcript ?? d.edgeAiTriage?.voiceTranscript ?? "";
+    const transcript =
+      d.edgeAiTriage?.voice_transcript ?? d.edgeAiTriage?.voiceTranscript ?? "";
     const matchesCat = categoryFilter === "ALL" || category === categoryFilter;
+    const matchesStatus =
+      triageStatusFilter === "ALL" ||
+      (triageStatusFilter === "NEEDS_REVIEW" && isDossierNeedsReview(d)) ||
+      (triageStatusFilter === "AWAITING_SIGNOFF" &&
+        d.supervisorSignOffs.length < 2) ||
+      (triageStatusFilter === "PUBLISHED" && d.supervisorSignOffs.length >= 2);
     const matchesSearch =
       !searchQuery.trim() ||
       (d.id ?? "").toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (d.pollingUnit?.code ?? "").toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (d.pollingUnit?.name ?? "").toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (d.pollingUnit?.code ?? "")
+        .toLowerCase()
+        .includes(searchQuery.toLowerCase()) ||
+      (d.pollingUnit?.name ?? "")
+        .toLowerCase()
+        .includes(searchQuery.toLowerCase()) ||
       transcript.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesCat && matchesSearch;
+    return matchesCat && matchesStatus && matchesSearch;
   });
+
+  const needsReviewCount = dossiers.filter(isDossierNeedsReview).length;
+  const awaitingSignOffCount = dossiers.filter(
+    (d) => d.supervisorSignOffs.length < 2
+  ).length;
+
+  // Truthful dynamic field readiness state
+  const hasEvidenceFrame = cameraActive || Boolean(uploadedImageSrc);
+  const gpsVerifiedInside = Boolean(
+    hardwareGps &&
+      checkHardwareGpsBinding(hardwareGps.lat, hardwareGps.lon, selectedPu)
+        .isInside
+  );
 
   // Parse current Verifier Dossier for the Interactive 8-Leaf Tree Explorer
   let parsedVerifierDossier: ZeroEyeDossier | null = null;
@@ -1262,7 +1387,7 @@ export function ZeroEyeWorkbench() {
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2.5 px-3 py-2.5 sm:px-6">
           {/* Top Row: Brand & Status/System Boundaries */}
           <div className="flex w-full sm:w-auto flex-wrap items-center justify-between gap-2.5">
-            <div className="flex items-center gap-2.5">
+            <Link href="/" className="flex items-center gap-2.5">
               <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-[#11151C] text-white shadow-xs">
                 <Shield className="h-5 w-5 text-[#60A5FA]" aria-hidden="true" />
               </div>
@@ -1279,14 +1404,17 @@ export function ZeroEyeWorkbench() {
                   </span>
                 </div>
               </div>
-            </div>
+            </Link>
 
             {/* Right Status & System Boundaries Trigger */}
             <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
-              {/* Authenticated Identity Selector */}
+              {/* Demo Persona Switcher */}
               <div className="flex min-w-0 max-w-full items-center gap-1 rounded-md border border-[#DCE3EE] bg-[#F5F7FA] p-1">
                 <div className="flex shrink-0 items-center gap-1 px-1.5 py-1 text-xs">
                   <User className="h-3.5 w-3.5 text-[#1E40AF]" aria-hidden="true" />
+                  <span className="hidden lg:inline text-[10px] font-medium text-[#526077]">
+                    Demo Role:
+                  </span>
                   <span className="hidden md:inline font-semibold text-[#0F172A] truncate max-w-[120px]">
                     {authSession ? authSession.name : "Guest"}
                   </span>
@@ -1313,6 +1441,12 @@ export function ZeroEyeWorkbench() {
                     } else {
                       const [role, userId] = val.split(":");
                       handleSwitchRole(role as UserRole, userId);
+                      if (
+                        role === "OBSERVER" &&
+                        (activeTab === "triage" || activeTab === "verifier")
+                      ) {
+                        switchWorkspace("capture");
+                      }
                     }
                   }}
                   className="min-h-11 min-w-0 max-w-[165px] sm:max-w-none truncate rounded-md border border-[#8A99AD] bg-white px-2 py-1 text-xs font-medium text-[#0F172A]"
@@ -1343,7 +1477,7 @@ export function ZeroEyeWorkbench() {
                   }`}
                   aria-hidden="true"
                 />
-                <span>{isOnline ? "Node Connected" : "Offline Outbox"}</span>
+                <span>{isOnline ? "Online" : "Offline Mode"}</span>
               </div>
 
               <button
@@ -1357,33 +1491,41 @@ export function ZeroEyeWorkbench() {
             </div>
           </div>
 
-          {/* Segmented Primary Workspace Switcher (Scrollable horizontally on mobile without page overflow) */}
+          {/* Segmented Primary Workspace Switcher (Role-aware; scrollable horizontally on mobile without page overflow) */}
           <nav
             aria-label="Primary Workspaces"
             className="w-full sm:w-auto flex items-center gap-1.5 overflow-x-auto scrollbar-none rounded-lg border border-[#DCE3EE] bg-[#F5F7FA] p-1"
           >
             {(
               [
-                { id: "capture", label: "Field Capture", icon: Camera },
+                { id: "capture", label: "Field Capture", icon: Camera, roles: ["OBSERVER", "SUPERVISOR", "AUDITOR", "ADMIN", "GUEST"] },
                 {
                   id: "triage",
                   label: "Situation Room",
                   icon: Layers,
                   count: dossiers.length,
+                  roles: ["SUPERVISOR", "AUDITOR", "ADMIN", "GUEST"],
                 },
                 {
                   id: "verifier",
                   label: "Forensic Verifier",
                   icon: FileCheck2,
+                  roles: ["SUPERVISOR", "AUDITOR", "ADMIN", "GUEST"],
                 },
                 {
                   id: "outbox",
-                  label: "Encrypted Outbox",
+                  label: "Saved Reports",
                   icon: Database,
                   count: outboxRecords.length,
+                  roles: ["OBSERVER", "SUPERVISOR", "AUDITOR", "ADMIN", "GUEST"],
                 },
               ] as const
-            ).map((item) => {
+            )
+              .filter((item) => {
+                const currentRole = authSession?.role ?? "GUEST";
+                return (item.roles as readonly string[]).includes(currentRole);
+              })
+              .map((item) => {
               const Icon = item.icon;
               const active = activeTab === item.id;
               return (
@@ -1449,10 +1591,12 @@ export function ZeroEyeWorkbench() {
                     />
                     <h1
                       id="rangefinder-heading"
-                      className="text-xs font-semibold tracking-wide text-white uppercase"
+                      className="text-xs font-semibold text-white"
                     >
                       {cameraActive
                         ? "Live Camera Feed"
+                        : frameCapturedFromCamera && uploadedImageSrc
+                        ? "Frozen Photo Ready to Mask"
                         : uploadedImageSrc
                         ? "Evidence Photo Loaded"
                         : "Camera Standby"}
@@ -1462,7 +1606,7 @@ export function ZeroEyeWorkbench() {
                     </span>
                   </div>
 
-                  {/* Hardware Camera / Upload Controls */}
+                  {/* Hardware Camera / Snap-to-Mask / Upload Controls */}
                   <div className="flex flex-wrap items-center gap-2">
                     {!cameraActive ? (
                       <button
@@ -1471,16 +1615,26 @@ export function ZeroEyeWorkbench() {
                         className="flex min-h-11 min-w-[44px] items-center gap-1.5 rounded-md border border-white/20 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
                       >
                         <Camera className="h-4 w-4" aria-hidden="true" />
-                        <span>Live Camera</span>
+                        <span>{uploadedImageSrc ? "Retake Photo" : "Live Camera"}</span>
                       </button>
                     ) : (
-                      <button
-                        type="button"
-                        onClick={stopHardwareCamera}
-                        className="flex min-h-11 min-w-[44px] items-center gap-1.5 rounded-md border border-white/20 bg-white/5 px-3 py-2 text-xs font-semibold text-slate-200 transition-colors hover:bg-white/15"
-                      >
-                        <span>Pause Camera</span>
-                      </button>
+                      <>
+                        <button
+                          type="button"
+                          onClick={handleSnapFrameToMask}
+                          className="flex min-h-11 min-w-[44px] items-center gap-1.5 rounded-md bg-[#1E40AF] px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#1E3A8A]"
+                        >
+                          <Camera className="h-4 w-4" aria-hidden="true" />
+                          <span>Snap Photo to Mask</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={stopHardwareCamera}
+                          className="flex min-h-11 min-w-[44px] items-center gap-1.5 rounded-md border border-white/20 bg-white/5 px-3 py-2 text-xs font-semibold text-slate-200 transition-colors hover:bg-white/15"
+                        >
+                          <span>Pause</span>
+                        </button>
+                      </>
                     )}
 
                     <label className="flex min-h-11 min-w-[44px] cursor-pointer items-center gap-1.5 rounded-md border border-white/20 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20">
@@ -1744,10 +1898,22 @@ export function ZeroEyeWorkbench() {
                 <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
                   <div className="flex items-center gap-2 text-xs text-slate-300">
                     <ShieldCheck
-                      className="h-4 w-4 shrink-0 text-[#34D399]"
+                      className={`h-4 w-4 shrink-0 ${
+                        uploadedImageSrc
+                          ? "text-[#34D399]"
+                          : cameraActive
+                          ? "text-[#60A5FA]"
+                          : "text-slate-400"
+                      }`}
                       aria-hidden="true"
                     />
-                    <span>Photo Tamper-Protected</span>
+                    <span>
+                      {uploadedImageSrc
+                        ? "Frame Frozen • Drag Masks to Redact"
+                        : cameraActive
+                        ? "Live Viewfinder • Snap Photo to Mask"
+                        : "Standby • Snap or Load Photo"}
+                    </span>
                   </div>
                   <div className="flex items-center gap-2">
                     <button
@@ -1816,7 +1982,7 @@ export function ZeroEyeWorkbench() {
                       className="mt-1 flex min-h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-md border border-white/25 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
                     >
                       <Navigation className="h-4 w-4" aria-hidden="true" />
-                      <span>Verify Hardware GNSS</span>
+                      <span>Verify Location</span>
                     </button>
                   </div>
                 </div>
@@ -1833,7 +1999,7 @@ export function ZeroEyeWorkbench() {
                 method="POST"
                 className="space-y-3.5"
               >
-                <div className="flex items-start justify-between border-b border-[#DCE3EE] pb-2.5">
+                <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[#DCE3EE] pb-2.5">
                   <div>
                     <h2
                       id="dossier-intake-heading"
@@ -1845,9 +2011,34 @@ export function ZeroEyeWorkbench() {
                       Captures tamper-protected photo, verified polling unit location, and observer notes.
                     </p>
                   </div>
-                  <span className="tabular-mono rounded border border-[#6EE7B7] bg-[#ECFDF5] px-2.5 py-1 text-[11px] font-semibold text-[#0F6E4B]">
-                    Location &amp; Photo Ready
-                  </span>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span
+                      className={`tabular-mono rounded border px-2.5 py-1 text-[11px] font-semibold ${
+                        hasEvidenceFrame && gpsVerifiedInside
+                          ? "border-[#6EE7B7] bg-[#ECFDF5] text-[#0F6E4B]"
+                          : hasEvidenceFrame
+                          ? "border-[#93C5FD] bg-[#EFF6FF] text-[#1E40AF]"
+                          : "border-[#FCD34D] bg-[#FFFBEB] text-[#9A4B06]"
+                      }`}
+                    >
+                      {hasEvidenceFrame && gpsVerifiedInside
+                        ? "Photo & GPS Verified"
+                        : hasEvidenceFrame
+                        ? "Photo Ready • Verify GPS"
+                        : "Awaiting Photo"}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setIsOnboardingOpen(true)}
+                      className="flex min-h-11 items-center gap-1 rounded-md border border-[#8A99AD] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#0F172A] transition-colors hover:bg-[#EDF1F7]"
+                    >
+                      <ClipboardCheck
+                        className="h-3.5 w-3.5 text-[#1E40AF]"
+                        aria-hidden="true"
+                      />
+                      <span>Pre-Flight Check</span>
+                    </button>
+                  </div>
                 </div>
 
                 {/* Polling Unit Registry Select */}
@@ -2354,6 +2545,58 @@ export function ZeroEyeWorkbench() {
                       </select>
                     </div>
                   </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {(
+                    [
+                      {
+                        id: "ALL",
+                        label: "All Dossiers",
+                        count: dossiers.length,
+                      },
+                      {
+                        id: "NEEDS_REVIEW",
+                        label: "Needs Manual Review",
+                        count: needsReviewCount,
+                      },
+                      {
+                        id: "AWAITING_SIGNOFF",
+                        label: "Awaiting 2nd Signature",
+                        count: awaitingSignOffCount,
+                      },
+                      {
+                        id: "PUBLISHED",
+                        label: "Published (2/2)",
+                        count: dualSignedCount,
+                      },
+                    ] as const
+                  ).map((pill) => {
+                    const active = triageStatusFilter === pill.id;
+                    return (
+                      <button
+                        key={pill.id}
+                        type="button"
+                        onClick={() => setTriageStatusFilter(pill.id)}
+                        className={`flex min-h-11 items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                          active
+                            ? "border-[#1E40AF] bg-[#1E40AF] text-white"
+                            : "border-[#DCE3EE] bg-white text-[#334155] hover:bg-[#F5F7FA]"
+                        }`}
+                      >
+                        <span>{pill.label}</span>
+                        <span
+                          className={`tabular-mono rounded px-1.5 py-0.5 text-[11px] ${
+                            active
+                              ? "bg-white/20 text-white"
+                              : "bg-[#EDF1F7] text-[#0F172A]"
+                          }`}
+                        >
+                          {numberFormatter.format(pill.count)}
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
 
                 <div
@@ -3319,18 +3562,18 @@ export function ZeroEyeWorkbench() {
           </div>
         ))}
 
-        {/* WORKSPACE 4: ENCRYPTED OUTBOX & GSM SMS GATEWAY */}
+        {/* WORKSPACE 4: SAVED REPORTS & OFFLINE SMS ANCHORS */}
         {activeTab === "outbox" && (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-[#DCE3EE] bg-white p-5 shadow-2xs">
               <div>
                 <h1 className="font-editorial text-xl font-semibold text-[#0F172A]">
-                  AES-GCM-256 Encrypted Outbox &amp; 160-Character GSM Anchors
+                  Saved Field Reports &amp; Offline SMS Anchors
                 </h1>
                 <p className="mt-0.5 text-xs text-[#526077]">
-                  Dossiers sealed on this device are encrypted in IndexedDB.
-                  When broadband is unavailable, transmit the 160-character SMS
-                  anchor to lock your capture timestamp in the Situation Room.
+                  Reports recorded on this device are encrypted locally. When
+                  mobile data is unavailable, tap Send via SMS to lock your
+                  160-character timestamp before syncing full photos later.
                 </p>
               </div>
               <button
@@ -3339,15 +3582,15 @@ export function ZeroEyeWorkbench() {
                 className="flex min-h-11 min-w-[44px] items-center gap-2 rounded-md bg-[#1E40AF] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#1E3A8A]"
               >
                 <RefreshCw className="h-4 w-4" aria-hidden="true" />
-                <span>Sync Local Outbox</span>
+                <span>Sync Saved Reports</span>
               </button>
             </div>
 
             <div className="divide-y divide-[#DCE3EE] overflow-hidden rounded-lg border border-[#DCE3EE] bg-white shadow-2xs">
               {outboxRecords.length === 0 ? (
                 <div className="p-10 text-center text-xs text-[#526077]">
-                  No encrypted dossiers stored in local IndexedDB on this
-                  browser yet. Capture a dossier in the{" "}
+                  No saved field reports on this device yet. Record an
+                  observation in{" "}
                   <button
                     type="button"
                     onClick={() => switchWorkspace("capture")}
@@ -3355,15 +3598,22 @@ export function ZeroEyeWorkbench() {
                   >
                     Field Capture
                   </button>{" "}
-                  workspace to populate the local outbox.
+                  to save it securely here.
                 </div>
               ) : (
-                outboxRecords.map((rec) => (
+                outboxRecords.map((rec) => {
+                  const statusLabel =
+                    rec.syncStatus === "SYNCED_SITUATION_ROOM"
+                      ? "Synced to Situation Room"
+                      : rec.syncStatus === "SMS_HEARTBEAT_ANCHORED"
+                      ? "SMS Timestamp Sent"
+                      : "Saved Securely on Device";
+                  return (
                   <div
                     key={rec.id}
                     className="flex flex-wrap items-center justify-between gap-4 p-5 text-xs min-w-0 max-w-full"
                   >
-                    <div className="min-w-0 max-w-full space-y-1">
+                    <div className="min-w-0 max-w-full space-y-1.5">
                       <div className="flex flex-wrap items-center gap-2.5">
                         <span
                           translate="no"
@@ -3371,19 +3621,30 @@ export function ZeroEyeWorkbench() {
                         >
                           {rec.id}
                         </span>
-                        <span className="rounded border border-[#DCE3EE] bg-[#F5F7FA] px-2 py-0.5 text-[11px] font-medium text-[#334155]">
-                          {rec.syncStatus}
+                        <span
+                          className={`rounded border px-2 py-0.5 text-[11px] font-semibold ${
+                            rec.syncStatus === "SYNCED_SITUATION_ROOM"
+                              ? "border-[#6EE7B7] bg-[#ECFDF5] text-[#0F6E4B]"
+                              : "border-[#FCD34D] bg-[#FFFBEB] text-[#9A4B06]"
+                          }`}
+                        >
+                          {statusLabel}
                         </span>
                       </div>
-                      <div
-                        translate="no"
-                        className="tabular-mono text-[11px] text-[#526077] break-all"
-                      >
-                        IV: {rec.ivHex} | Ciphertext:{" "}
-                        {rec.ciphertextHex.slice(0, 28)}… (
-                        {numberFormatter.format(rec.ciphertextHex.length / 2)}{" "}
-                        bytes)
-                      </div>
+                      <details className="text-[11px] text-[#526077]">
+                        <summary className="cursor-pointer font-medium text-[#334155] hover:text-[#1E40AF]">
+                          Technical Encryption Details (AES-GCM-256)
+                        </summary>
+                        <div
+                          translate="no"
+                          className="tabular-mono mt-1 break-all text-[11px] text-[#526077]"
+                        >
+                          IV: {rec.ivHex} | Ciphertext:{" "}
+                          {rec.ciphertextHex.slice(0, 28)}… (
+                          {numberFormatter.format(rec.ciphertextHex.length / 2)}{" "}
+                          bytes)
+                        </div>
+                      </details>
                     </div>
 
                     <div className="flex flex-1 flex-wrap items-center justify-end gap-2 min-w-0 max-w-full">
@@ -3414,7 +3675,7 @@ export function ZeroEyeWorkbench() {
                         ) : (
                           <>
                             <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>Copy SMS Anchor</span>
+                            <span>Copy SMS Code</span>
                           </>
                         )}
                       </button>
@@ -3425,11 +3686,12 @@ export function ZeroEyeWorkbench() {
                         className="flex min-h-11 min-w-[44px] items-center gap-1.5 rounded-md border border-[#1E40AF] bg-[#EFF6FF] px-3 py-2 text-xs font-semibold text-[#1E40AF] transition-colors hover:bg-[#DBEAFE]"
                       >
                         <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Transmit GSM SMS</span>
+                        <span>Send via SMS</span>
                       </a>
                     </div>
                   </div>
-                ))
+                  );
+                })
               )}
             </div>
           </div>
@@ -3444,6 +3706,26 @@ export function ZeroEyeWorkbench() {
       <DossierInspectorModal
         dossier={modalDossier}
         onClose={() => setModalDossier(null)}
+      />
+
+      <ObserverOnboardingModal
+        isOpen={isOnboardingOpen}
+        onClose={handleCloseOnboarding}
+        onComplete={handleCloseOnboarding}
+        authSession={authSession}
+        selectedPu={selectedPu}
+        onSelectPu={handleSelectPollingUnit}
+        cameraActive={cameraActive}
+        onStartCamera={startHardwareCamera}
+        gpsStatus={gpsStatus}
+        gpsVerifiedInside={gpsVerifiedInside}
+        onVerifyGps={handleAcquireHardwareGps}
+        onRequestMotion={async () => {
+          await sensorCollectorRef.current
+            ?.requestDeviceMotionPermission()
+            .catch(() => {});
+        }}
+        isOnline={isOnline}
       />
     </div>
   );

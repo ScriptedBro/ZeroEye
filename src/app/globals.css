@@ -38,7 +38,7 @@
 body {
   background-color: var(--canvas);
   color: var(--ink-primary);
-  font-family: "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font-public-sans), "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   font-size: 15px;
   line-height: 1.5;
   margin: 0;
@@ -46,12 +46,12 @@ body {
 }
 
 .font-editorial {
-  font-family: "Newsreader", Georgia, Cambria, "Times New Roman", serif;
+  font-family: var(--font-newsreader), "Newsreader", Georgia, Cambria, "Times New Roman", serif;
   text-wrap: balance;
 }
 
 .tabular-mono {
-  font-family: "Fira Code", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: var(--font-fira-code), "Fira Code", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-variant-numeric: tabular-nums;
 }
 

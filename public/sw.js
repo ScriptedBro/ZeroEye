@@ -1,6 +1,7 @@
-const CACHE_NAME = "zeroeye-edge-v2";
+const CACHE_NAME = "zeroeye-edge-v3";
 const PRECACHE_ASSETS = [
   "/",
+  "/workbench",
   "/manifest.json",
   "/icon.svg",
   "/zk/zk_location.wasm",
