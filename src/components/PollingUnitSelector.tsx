@@ -200,9 +200,9 @@ export function PollingUnitSelector({
         <div>
           <label
             htmlFor={`${idPrefix}-state-select`}
-            className="mb-1 block text-[11px] font-semibold text-[#526077]"
+            className="mb-1 block text-xs font-semibold text-[#526077]"
           >
-            State ({NIGERIAN_STATES.length} States + FCT)
+            State (36 States + FCT)
           </label>
           <select
             id={`${idPrefix}-state-select`}

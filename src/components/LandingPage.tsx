@@ -402,10 +402,10 @@ export function LandingPage() {
                   Field Observer App
                 </h3>
                 <p className="mt-1 text-xs leading-relaxed text-[#334155]">
-                  Verify your identity on-device (Zero-PII PVC/VIN or CSO
-                  Accreditation Code), auto-detect your polling unit across all
-                  36 states + FCT, auto-redact faces via offline ONNX UltraFace,
-                  record multilingual notes, and send 160-character SMS anchors.
+                  Start anonymously by default (zero voter card or phone number
+                  collected), auto-detect your polling unit across 36 states +
+                  FCT, auto-blur bystander faces offline, send 160-character SMS
+                  backups, and track report handling status.
                 </p>
               </div>
               <Link

@@ -76,8 +76,13 @@ export async function POST(req: NextRequest) {
     );
 
     let overallStatus: VerificationAuditResult["overallStatus"] =
-      "CRYPTOGRAPHICALLY_VERIFIED";
-    let failureReason: string | undefined;
+      dossier.gpsSource === "DEMO_SIMULATED_GPS"
+        ? "DEMO_UNVERIFIED_GPS"
+        : "CRYPTOGRAPHICALLY_VERIFIED";
+    let failureReason: string | undefined =
+      dossier.gpsSource === "DEMO_SIMULATED_GPS"
+        ? "Submitted in Demo Mode with simulated GPS coordinates — cryptographic seal intact, physical presence not verified."
+        : undefined;
 
     if (pixelTamperDetected || !merkleCheck.ecdsaSignatureValid) {
       overallStatus = "MERKLE_ROOT_MISMATCH_PIXEL_TAMPER";

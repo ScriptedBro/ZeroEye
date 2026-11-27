@@ -9,15 +9,15 @@ import {
   createMerkleSealFromCapture,
   generateSmsHeartbeatAnchor,
 } from "@/lib/crypto/merkle-seal";
-import { getOrCreateDeviceSigningKey } from "@/lib/crypto/device-keys";
+import {
+  getOrCreateDeviceNullifierSecret,
+  getOrCreateDeviceSigningKey,
+} from "@/lib/crypto/device-keys";
 import {
   analyzeSensorLiveness,
   HardwareSensorCollector,
 } from "@/lib/crypto/sensor-liveness";
-import {
-  deriveDeterministicSalt,
-  generateZkLocationProof,
-} from "@/lib/zk/zk-prover";
+import { generateZkLocationProof } from "@/lib/zk/zk-prover";
 import {
   analyzeOpticalAndSpeechTriage,
   captureAndProcessOpticalFrame,
@@ -156,6 +156,7 @@ export function FieldCaptureWorkspace({
   const [isRecordingVoice, setIsRecordingVoice] = useState<boolean>(false);
   const [witnessToken, setWitnessToken] = useState<string>("");
   const [allowDemoGps, setAllowDemoGps] = useState<boolean>(false);
+  const filingStartedAtRef = useRef<number>(Date.now());
 
   const [isSealing, setIsSealing] = useState<boolean>(false);
   const [operationNotice, setOperationNotice] = useState<{
@@ -356,7 +357,7 @@ export function FieldCaptureWorkspace({
       setOperationNotice({
         status: "warn",
         message:
-          "Verify your observer identity (PVC/VIN or CSO Accreditation Code) before submitting an observation.",
+          "Start an anonymous observer session (or enter a CSO code) before submitting a report.",
       });
       onOpenOnboarding();
       return;
@@ -436,10 +437,9 @@ export function FieldCaptureWorkspace({
 
       const observerId = authSession.userId;
       const epochId = Math.floor(Date.now() / (1000 * 300)).toString();
-      const observerSecretSalt = await deriveDeterministicSalt(
-        observerId,
-        epochId
-      );
+      // Device-local CSPRNG secret — never derived from observerId, so the server cannot
+      // link anonymous nullifiers back to any enrolled account.
+      const observerSecretSalt = await getOrCreateDeviceNullifierSecret();
 
       const zkLocation = await generateZkLocationProof({
         observerLat,
@@ -447,7 +447,6 @@ export function FieldCaptureWorkspace({
         pollingUnit: selectedPu,
         observerSecretSalt,
         eventEpochId: epochId,
-        observerId,
       });
 
       const imuSnapshot = collector?.getSnapshot(64) ?? [];
@@ -553,13 +552,27 @@ export function FieldCaptureWorkspace({
           throw new Error(verified.error || "Dossier upload rejected.");
         }
         await onDossierCaptured(verified.dossier ?? dossier);
+        const filingSec = Math.max(
+          1,
+          Math.round((Date.now() - filingStartedAtRef.current) / 1000)
+        );
+        const completenessItems = [
+          hasEvidenceFrame,
+          Boolean(selectedCategory),
+          voiceTranscript.trim().length > 0,
+          hasValidHardwareGps || allowDemoGps,
+        ].filter(Boolean).length;
+        filingStartedAtRef.current = Date.now();
 
+        const isDemoMode = gpsSource === "DEMO_SIMULATED_GPS";
         setOperationNotice({
-          status: edgeAiTriage.requiresManualReview ? "warn" : "ok",
-          message: edgeAiTriage.requiresManualReview
-            ? `Observation ${dossierId} sealed (${edgeAiTriage.severityLabel} sev ${edgeAiTriage.predictedSeverity}/4). Routed to supervisor manual review (${Math.round(edgeAiTriage.opticalConfidence * 100)}% confidence, ${opticalCapture.detectionBackend}).`
-            : `Observation ${dossierId} verified in ${zkLocation.proveTimeMs} ms — ONNX Triage: ${edgeAiTriage.opticalCategory} (${Math.round(edgeAiTriage.opticalConfidence * 100)}%, sev ${edgeAiTriage.predictedSeverity}/4, ${opticalCapture.facesBlurred} face(s) auto-blurred via ${opticalCapture.detectionBackend}).`,
-          detail: `Merkle Root: ${merkleSeal.merkleRoot} • GPS: ${gpsSource}`,
+          status: isDemoMode || edgeAiTriage.requiresManualReview ? "warn" : "ok",
+          message: isDemoMode
+            ? `Report ${dossierId} received in Demo Mode (simulated GPS — not presence-verified). Filed in ${filingSec}s (${completenessItems}/4 fields complete). Track status in Saved Reports.`
+            : edgeAiTriage.requiresManualReview
+            ? `Report ${dossierId} received and prioritized for supervisor review. Filed in ${filingSec}s (${completenessItems}/4 fields complete). Track status in Saved Reports.`
+            : `Report ${dossierId} locked and received (${opticalCapture.facesBlurred} face(s) blurred automatically). Filed in ${filingSec}s (${completenessItems}/4 fields complete). Track status in Saved Reports.`,
+          detail: `Receipt ID: ${dossierId} • Priority: ${edgeAiTriage.severityLabel} (${edgeAiTriage.predictedSeverity}/4)`,
         });
       } else {
         await onDossierCaptured(dossier);
@@ -888,7 +901,7 @@ export function FieldCaptureWorkspace({
                 }`}
                 aria-hidden="true"
               />
-              <span>Auto-Face ONNX (UltraFace-RFB-320) + Manual Masks</span>
+              <span>Automatic Face Blur + Manual Privacy Covers</span>
             </div>
             <div className="flex items-center gap-2">
               <button

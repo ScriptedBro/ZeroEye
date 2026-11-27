@@ -7,32 +7,24 @@ import {
 export interface GenerateZkLocationParams {
   observerLat: number;
   observerLon: number;
+  /**
+   * Device-local 128-bit CSPRNG secret stored strictly on-device.
+   * Never derived from observerId or hardcoded secrets, preserving server unlinkability.
+   */
   observerSecretSalt?: string;
   pollingUnit: PollingUnit;
   eventEpochId?: string;
-  observerId?: string;
 }
 
 /**
- * Derives a deterministic observer salt per observer identity and epoch ID.
- * Authoritative specification: PROJECT.md § Architecture / R3.
- * Uses SHA-256 modulo BN128 scalar field to prevent Sybil submissions.
+ * Generates a fresh 128-bit CSPRNG field element suitable for Poseidon(4) input.
  */
-export async function deriveDeterministicSalt(
-  observerId: string,
-  epochId: string | number,
-  secretKey = "zeroeye-master-salt-secret"
-): Promise<string> {
-  const normObserver = String(observerId ?? "");
-  const normEpoch = String(epochId ?? "");
-  const input = `${normObserver}:${normEpoch}:${secretKey}`;
-  const bytes = new TextEncoder().encode(input);
-  const digest = await globalThis.crypto.subtle.digest("SHA-256", bytes);
-  const hex = Array.from(new Uint8Array(digest))
+export function generateRandomNullifierSalt(): string {
+  const bytes = globalThis.crypto.getRandomValues(new Uint8Array(16));
+  const hex = Array.from(bytes)
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
-  const bigIntVal = BigInt(`0x${hex.slice(0, 15)}`);
-  return bigIntVal.toString();
+  return BigInt(`0x${hex}`).toString();
 }
 
 export async function generateZkLocationProof(
@@ -46,13 +38,9 @@ export async function generateZkLocationProof(
   const epochStr =
     params.eventEpochId != null
       ? String(params.eventEpochId)
-      : Math.floor(Date.now() / (1000 * 300)).toString(); // 5-minute anti-spam window
+      : Math.floor(Date.now() / (1000 * 300)).toString(); // 5-minute epoch window
 
-  let saltStr = params.observerSecretSalt;
-  if (!saltStr) {
-    const observerId = params.observerId ?? "obs-ikeja-024";
-    saltStr = await deriveDeterministicSalt(observerId, epochStr);
-  }
+  const saltStr = params.observerSecretSalt || generateRandomNullifierSalt();
 
   const circuitInputs = {
     obs_lat: obsLatScaled.toString(),
@@ -82,14 +70,6 @@ export async function generateZkLocationProof(
   );
   const proveTimeMs = Number((performance.now() - t0).toFixed(1));
 
-  // Public signals order from Circom:
-  // [0]: is_inside_geofence ("1")
-  // [1]: anonymous_nullifier (Poseidon hash)
-  // [2]: pu_lat_min
-  // [3]: pu_lat_max
-  // [4]: pu_lon_min
-  // [5]: pu_lon_max
-  // [6]: event_epoch_id
   return {
     proof: proof as Groth16Proof,
     publicSignals: publicSignals as string[],
@@ -110,4 +90,5 @@ export async function generateZkLocationProof(
 export {
   verifyGroth16Proof,
   verifyZkLocationProof,
+  verifyZkPollingUnitBinding,
 } from "./zk-verifier";

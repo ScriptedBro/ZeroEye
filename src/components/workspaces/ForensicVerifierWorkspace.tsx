@@ -57,6 +57,28 @@ export function ForensicVerifierWorkspace({
   const [verifierResult, setVerifierResult] =
     useState<VerifierResultState | null>(null);
   const [parseError, setParseError] = useState<string | null>(null);
+  const [isLoadingSample, setIsLoadingSample] = useState<boolean>(false);
+
+  const handleLoadSampleDossier = async () => {
+    setIsLoadingSample(true);
+    setParseError(null);
+    try {
+      const res = await fetch("/api/sample-dossier");
+      const data = await res.json();
+      if (!res.ok || !data?.dossier) {
+        setParseError(data?.error || "Could not load sample dossier.");
+        return;
+      }
+      const jsonStr = JSON.stringify(data.dossier, null, 2);
+      setVerifierJsonInput(jsonStr);
+      setOriginalVerifierJson(jsonStr);
+      setMutatedLeafIndices([]);
+    } catch {
+      setParseError("Unable to reach sample dossier service.");
+    } finally {
+      setIsLoadingSample(false);
+    }
+  };
 
   useEffect(() => {
     if (initialJson && !verifierJsonInput.trim()) {
@@ -226,6 +248,17 @@ export function ForensicVerifierWorkspace({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleLoadSampleDossier}
+              disabled={isLoadingSample}
+              className="flex min-h-11 items-center gap-1.5 rounded-md bg-[#1E40AF] px-3 py-2 text-xs font-semibold text-white hover:bg-[#1E3A8A] disabled:opacity-50"
+            >
+              <FileCheck2 className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>
+                {isLoadingSample ? "Loading Sample…" : "Load Sample Dossier"}
+              </span>
+            </button>
             {mutatedLeafIndices.length > 0 && (
               <button
                 type="button"
@@ -562,10 +595,25 @@ export function ForensicVerifierWorkspace({
             </dl>
           </div>
         ) : (
-          <div className="mt-5 flex h-48 items-center justify-center rounded-lg border border-[#DCE3EE] bg-[#F5F7FA] p-6 text-center text-xs text-[#526077]">
-            Load a <code className="tabular-mono mx-1">.zeroeye.json</code>{" "}
-            dossier manifest to run independent in-browser Groth16 and Merkle
-            verification.
+          <div className="mt-5 flex min-h-52 flex-col items-center justify-center gap-3 rounded-lg border border-[#DCE3EE] bg-[#F5F7FA] p-6 text-center text-sm text-[#526077]">
+            <p className="max-w-md leading-relaxed">
+              Load a{" "}
+              <code className="tabular-mono rounded bg-white px-1.5 py-0.5 text-xs text-[#0F172A]">
+                .zeroeye.json
+              </code>{" "}
+              dossier manifest—or click below to load a live synthetic sample—to
+              run independent in-browser Groth16 and SHA-256 Merkle verification.
+            </p>
+            <button
+              type="button"
+              onClick={handleLoadSampleDossier}
+              disabled={isLoadingSample}
+              className="min-h-11 rounded-md bg-[#1E40AF] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1E3A8A] disabled:opacity-50"
+            >
+              {isLoadingSample
+                ? "Loading Sample…"
+                : "Load Sample Verified Dossier"}
+            </button>
           </div>
         )}
       </section>

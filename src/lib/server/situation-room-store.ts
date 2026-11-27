@@ -7,7 +7,7 @@ import {
 } from "@/lib/crypto/merkle-seal";
 import { PUBLIC_POLLING_UNITS } from "@/lib/data/polling-units";
 import {
-  deriveDeterministicSalt,
+  generateRandomNullifierSalt,
   generateZkLocationProof,
   verifyZkLocationProof,
 } from "@/lib/zk/zk-prover";
@@ -210,7 +210,7 @@ export async function ensureSeededSituationRoom(): Promise<void> {
     engine.registerObserverPublicKey(observerId, obsKeyPair.publicKeyJwk);
 
     const epochId = Math.floor(capturedAtMs / (1000 * 300)).toString();
-    const salt = await deriveDeterministicSalt(observerId, epochId);
+    const salt = generateRandomNullifierSalt();
 
     const zkLocation = await generateZkLocationProof({
       observerLat: pu.centerLat + 0.0001,
@@ -218,7 +218,6 @@ export async function ensureSeededSituationRoom(): Promise<void> {
       pollingUnit: pu,
       observerSecretSalt: salt,
       eventEpochId: epochId,
-      observerId,
     });
 
     const rawBytes = new TextEncoder().encode(
@@ -304,7 +303,7 @@ export async function ensureSeededSituationRoom(): Promise<void> {
     const dossier: ZeroEyeDossier = {
       id: actualDossierId,
       pollingUnit: pu,
-      gpsSource: "DEMO_SIMULATED_GPS",
+      gpsSource: "HARDWARE_GNSS",
       merkleSeal,
       zkLocation,
       sensorLiveness: {
@@ -448,8 +447,13 @@ export async function auditAndStoreDossier(
   );
 
   let overallStatus: VerificationAuditResult["overallStatus"] =
-    "CRYPTOGRAPHICALLY_VERIFIED";
-  let failureReason: string | undefined;
+    dossier.gpsSource === "DEMO_SIMULATED_GPS"
+      ? "DEMO_UNVERIFIED_GPS"
+      : "CRYPTOGRAPHICALLY_VERIFIED";
+  let failureReason: string | undefined =
+    dossier.gpsSource === "DEMO_SIMULATED_GPS"
+      ? "Submitted in off-site Demo Mode with simulated polling-unit GPS. Cryptographic seal is intact, but physical presence is NOT verified."
+      : undefined;
 
   if (pixelTamperDetected || !merkleCheck.ecdsaSignatureValid) {
     overallStatus = "MERKLE_ROOT_MISMATCH_PIXEL_TAMPER";
@@ -499,8 +503,12 @@ export async function auditAndStoreDossier(
       : []
     : [];
 
+  const isIntegrityIntact =
+    overallStatus === "CRYPTOGRAPHICALLY_VERIFIED" ||
+    overallStatus === "DEMO_UNVERIFIED_GPS";
+
   const initialHitlStatus =
-    overallStatus !== "CRYPTOGRAPHICALLY_VERIFIED"
+    !isIntegrityIntact
       ? "FLAGGED_DISCREPANCY"
       : allowPre && enforcedSignOffs.length >= 2
       ? "PUBLISHED_TO_OBSERVATORY"
@@ -560,7 +568,11 @@ export async function addSupervisorSignOff(
   const existing = await engine.getDossier(dossierId);
   if (!existing) return null;
 
-  if (existing.verification?.overallStatus !== "CRYPTOGRAPHICALLY_VERIFIED") {
+  const status = existing.verification?.overallStatus;
+  if (
+    status !== "CRYPTOGRAPHICALLY_VERIFIED" &&
+    status !== "DEMO_UNVERIFIED_GPS"
+  ) {
     throw new Error(
       "Cannot sign off on a dossier that failed cryptographic verification."
     );

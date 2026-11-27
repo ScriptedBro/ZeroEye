@@ -1,16 +1,23 @@
 {
   "model_name": "zeroeye-track5-triage-onnx",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "onnx_file": "public/models/zeroeye-classifier.onnx",
   "onnx_size_bytes": 87072,
   "feature_dim": 3603,
   "learned_parameters": 21624,
+  "hyperparameters": {
+    "C": 6.0,
+    "class_weight": "balanced",
+    "multilingual_in_fold_upweight": 4,
+    "ridge_alpha": 0.8,
+    "cv_matches_production_model": true
+  },
   "confidence_abstention_threshold": 0.65,
   "leakage_overlap_count": 0,
   "dataset_summary": {
     "official_track5_synthetic_rows": 400,
     "multilingual_train_rows": 110,
-    "multilingual_heldout_ood_rows": 35,
+    "multilingual_heldout_ood_rows": 100,
     "languages": [
       "Code-Switched",
       "English",
@@ -24,102 +31,139 @@
     "n": 400,
     "accuracy": 1.0,
     "macro_f1": 1.0,
-    "severity_mae": 0.5255,
-    "severity_rmse": 0.6615,
-    "severity_r2": 0.7478,
-    "note": "Official incident_reports_synthetic.csv uses templated English sentences; OOD multilingual evaluation in Benchmark B measures real-world generalization."
+    "severity_mae": 0.5263,
+    "severity_rmse": 0.6633,
+    "severity_r2": 0.7464,
+    "note": "Official incident_reports_synthetic.csv uses templated English sentences; Benchmark C evaluates real generalization on n=100 unseen multilingual reports."
   },
-  "benchmark_b_zeroeye_5class_combined_5fold_cv": {
+  "benchmark_b_zeroeye_5class_exact_parity_5fold_cv": {
     "n": 510,
     "accuracy": 0.9294,
-    "macro_f1": 0.9283
+    "macro_f1": 0.9279,
+    "severity_mae": 0.5922,
+    "note": "Evaluated with exact production hyperparameters (C=6.0, class_weight=balanced, 4x multilingual upweighting strictly inside each training fold)."
   },
   "benchmark_c_heldout_ood_multilingual_test": {
-    "n": 35,
+    "n": 100,
     "onnx_model": {
-      "accuracy": 0.8571,
-      "macro_f1": 0.8548,
-      "severity_mae": 0.5093,
-      "abstention_rate": 0.3714
+      "correct": 91,
+      "accuracy": 0.91,
+      "accuracy_95ci": [
+        0.85,
+        0.96
+      ],
+      "macro_f1": 0.9085,
+      "macro_f1_95ci": [
+        0.8409,
+        0.9583
+      ],
+      "severity_mae": 0.5398,
+      "accepted_above_threshold": 66,
+      "coverage_rate": 0.66,
+      "abstention_rate": 0.34,
+      "selective_accuracy_above_threshold": 1.0,
+      "selective_correct": 66,
+      "errors_total": 9,
+      "errors_caught_by_abstention_gate": 9
     },
     "keyword_rule_baseline": {
-      "accuracy": 0.8,
-      "macro_f1": 0.8147
+      "correct": 71,
+      "accuracy": 0.71,
+      "accuracy_95ci": [
+        0.62,
+        0.79
+      ],
+      "macro_f1": 0.7335,
+      "macro_f1_95ci": [
+        0.6471,
+        0.8077
+      ]
+    },
+    "paired_mcnemar_comparison": {
+      "onnx_right_keyword_wrong": 23,
+      "keyword_right_onnx_wrong": 3,
+      "exact_two_sided_p": 0.0001
     },
     "per_language": {
       "Code-Switched": {
-        "n": 5,
+        "n": 10,
+        "onnx_correct": 10,
         "onnx_accuracy": 1.0,
         "onnx_macro_f1": 1.0,
         "keyword_baseline_accuracy": 1.0,
-        "mean_confidence": 0.896
+        "mean_confidence": 0.928
       },
       "English": {
-        "n": 7,
-        "onnx_accuracy": 0.714,
-        "onnx_macro_f1": 0.693,
-        "keyword_baseline_accuracy": 0.429,
-        "mean_confidence": 0.546
+        "n": 23,
+        "onnx_correct": 19,
+        "onnx_accuracy": 0.826,
+        "onnx_macro_f1": 0.83,
+        "keyword_baseline_accuracy": 0.478,
+        "mean_confidence": 0.584
       },
       "Hausa": {
-        "n": 6,
-        "onnx_accuracy": 0.833,
-        "onnx_macro_f1": 0.867,
-        "keyword_baseline_accuracy": 0.833,
-        "mean_confidence": 0.654
+        "n": 17,
+        "onnx_correct": 15,
+        "onnx_accuracy": 0.882,
+        "onnx_macro_f1": 0.883,
+        "keyword_baseline_accuracy": 0.706,
+        "mean_confidence": 0.674
       },
       "Igbo": {
-        "n": 5,
+        "n": 16,
+        "onnx_correct": 16,
         "onnx_accuracy": 1.0,
         "onnx_macro_f1": 1.0,
-        "keyword_baseline_accuracy": 1.0,
-        "mean_confidence": 0.844
+        "keyword_baseline_accuracy": 0.812,
+        "mean_confidence": 0.8
       },
       "Nigerian Pidgin": {
-        "n": 6,
-        "onnx_accuracy": 0.667,
-        "onnx_macro_f1": 0.6,
-        "keyword_baseline_accuracy": 0.667,
-        "mean_confidence": 0.608
+        "n": 17,
+        "onnx_correct": 15,
+        "onnx_accuracy": 0.882,
+        "onnx_macro_f1": 0.874,
+        "keyword_baseline_accuracy": 0.706,
+        "mean_confidence": 0.714
       },
       "Yoruba": {
-        "n": 6,
-        "onnx_accuracy": 1.0,
-        "onnx_macro_f1": 1.0,
-        "keyword_baseline_accuracy": 1.0,
-        "mean_confidence": 0.729
+        "n": 17,
+        "onnx_correct": 16,
+        "onnx_accuracy": 0.941,
+        "onnx_macro_f1": 0.942,
+        "keyword_baseline_accuracy": 0.765,
+        "mean_confidence": 0.722
       }
     },
     "per_class": {
       "EC8A_Posted_Clean": {
-        "precision": 1.0,
-        "recall": 1.0,
-        "f1": 1.0,
-        "support": 7
+        "precision": 0.957,
+        "recall": 0.957,
+        "f1": 0.957,
+        "support": 23
       },
       "Logistics_Delay": {
-        "precision": 1.0,
-        "recall": 0.571,
-        "f1": 0.727,
-        "support": 7
+        "precision": 0.944,
+        "recall": 0.85,
+        "f1": 0.895,
+        "support": 20
       },
       "BVAS_Technical_Issue": {
         "precision": 1.0,
-        "recall": 0.857,
-        "f1": 0.923,
-        "support": 7
+        "recall": 0.895,
+        "f1": 0.944,
+        "support": 19
       },
       "Crowd_Disruption": {
-        "precision": 0.75,
-        "recall": 0.857,
-        "f1": 0.8,
-        "support": 7
+        "precision": 0.842,
+        "recall": 0.842,
+        "f1": 0.842,
+        "support": 19
       },
       "Accessibility_Barrier": {
-        "precision": 0.7,
+        "precision": 0.826,
         "recall": 1.0,
-        "f1": 0.824,
-        "support": 7
+        "f1": 0.905,
+        "support": 19
       }
     },
     "confusion_matrix_labels": [
@@ -131,15 +175,15 @@
     ],
     "confusion_matrix": [
       [
-        7,
-        0,
+        22,
+        1,
         0,
         0,
         0
       ],
       [
         0,
-        4,
+        17,
         0,
         2,
         1
@@ -147,26 +191,26 @@
       [
         0,
         0,
-        6,
-        0,
+        17,
+        1,
         1
+      ],
+      [
+        1,
+        0,
+        0,
+        16,
+        2
       ],
       [
         0,
         0,
         0,
-        6,
-        1
-      ],
-      [
         0,
-        0,
-        0,
-        0,
-        7
+        19
       ]
     ],
-    "failure_and_abstention_cases": [
+    "misclassifications": [
       {
         "id": "ML-202",
         "language": "English",
@@ -176,32 +220,7 @@
         "confidence": 0.384,
         "true_severity": 2,
         "predicted_severity": 2.43,
-        "routed_to_manual_review": true,
-        "error_type": "misclassification"
-      },
-      {
-        "id": "ML-204",
-        "language": "English",
-        "text": "Rowdy youths pushed through the barrier threatening voters and trying to take the ballot box.",
-        "true_category": "Crowd_Disruption",
-        "predicted_category": "Crowd_Disruption",
-        "confidence": 0.324,
-        "true_severity": 4,
-        "predicted_severity": 2.57,
-        "routed_to_manual_review": true,
-        "error_type": "low_confidence_abstention"
-      },
-      {
-        "id": "ML-205",
-        "language": "English",
-        "text": "A voter using crutches struggled because the polling booth was set up behind tall concrete stairs.",
-        "true_category": "Accessibility_Barrier",
-        "predicted_category": "Accessibility_Barrier",
-        "confidence": 0.505,
-        "true_severity": 3,
-        "predicted_severity": 2.3,
-        "routed_to_manual_review": true,
-        "error_type": "low_confidence_abstention"
+        "routed_to_manual_review": true
       },
       {
         "id": "ML-207",
@@ -212,68 +231,7 @@
         "confidence": 0.386,
         "true_severity": 2,
         "predicted_severity": 2.79,
-        "routed_to_manual_review": true,
-        "error_type": "misclassification"
-      },
-      {
-        "id": "ML-209",
-        "language": "Nigerian Pidgin",
-        "text": "Thugs rush inside polling ground dey scatter chairs and shout make voters go house.",
-        "true_category": "Crowd_Disruption",
-        "predicted_category": "Crowd_Disruption",
-        "confidence": 0.396,
-        "true_severity": 4,
-        "predicted_severity": 2.79,
-        "routed_to_manual_review": true,
-        "error_type": "low_confidence_abstention"
-      },
-      {
-        "id": "ML-212",
-        "language": "Hausa",
-        "text": "Har karfe goma babu jami'an zabe da kayan aiki a wannan rumfa.",
-        "true_category": "Logistics_Delay",
-        "predicted_category": "Logistics_Delay",
-        "confidence": 0.641,
-        "true_severity": 2,
-        "predicted_severity": 1.67,
-        "routed_to_manual_review": true,
-        "error_type": "low_confidence_abstention"
-      },
-      {
-        "id": "ML-214",
-        "language": "Hausa",
-        "text": "Bata-gari sun yi kokarin kwacen akwatin zabe da kawo hargitsi a rumfar.",
-        "true_category": "Crowd_Disruption",
-        "predicted_category": "Crowd_Disruption",
-        "confidence": 0.61,
-        "true_severity": 4,
-        "predicted_severity": 3.64,
-        "routed_to_manual_review": true,
-        "error_type": "low_confidence_abstention"
-      },
-      {
-        "id": "ML-215",
-        "language": "Hausa",
-        "text": "Masu bukata ta musamman sun kasa hawa matakala zuwa inda akwatin zabe yake.",
-        "true_category": "Accessibility_Barrier",
-        "predicted_category": "Accessibility_Barrier",
-        "confidence": 0.475,
-        "true_severity": 3,
-        "predicted_severity": 2.85,
-        "routed_to_manual_review": true,
-        "error_type": "low_confidence_abstention"
-      },
-      {
-        "id": "ML-220",
-        "language": "Yoruba",
-        "text": "Awon alabo ara ati agbalagba ko le gun ategun giga lo si ibi ibo.",
-        "true_category": "Accessibility_Barrier",
-        "predicted_category": "Accessibility_Barrier",
-        "confidence": 0.555,
-        "true_severity": 3,
-        "predicted_severity": 2.28,
-        "routed_to_manual_review": true,
-        "error_type": "low_confidence_abstention"
+        "routed_to_manual_review": true
       },
       {
         "id": "ML-231",
@@ -284,8 +242,7 @@
         "confidence": 0.322,
         "true_severity": 2,
         "predicted_severity": 2.26,
-        "routed_to_manual_review": true,
-        "error_type": "misclassification"
+        "routed_to_manual_review": true
       },
       {
         "id": "ML-233",
@@ -296,8 +253,7 @@
         "confidence": 0.298,
         "true_severity": 2,
         "predicted_severity": 2.53,
-        "routed_to_manual_review": true,
-        "error_type": "misclassification"
+        "routed_to_manual_review": true
       },
       {
         "id": "ML-234",
@@ -308,20 +264,51 @@
         "confidence": 0.284,
         "true_severity": 3,
         "predicted_severity": 2.09,
-        "routed_to_manual_review": true,
-        "error_type": "misclassification"
+        "routed_to_manual_review": true
       },
       {
-        "id": "ML-235",
-        "language": "Yoruba",
-        "text": "Gbogbo eniyan duro jeje won si n se eto won bi o ti to.",
+        "id": "ML-237",
+        "language": "English",
+        "text": "Accreditation and casting ran uninterrupted from morning until close with result sheets displayed publicly.",
         "true_category": "EC8A_Posted_Clean",
+        "predicted_category": "Logistics_Delay",
+        "confidence": 0.393,
+        "true_severity": 0,
+        "predicted_severity": 2.17,
+        "routed_to_manual_review": true
+      },
+      {
+        "id": "ML-243",
+        "language": "English",
+        "text": "Both accreditation devices lost charge before noon with no generator or backup battery on site.",
+        "true_category": "BVAS_Technical_Issue",
+        "predicted_category": "Crowd_Disruption",
+        "confidence": 0.526,
+        "true_severity": 4,
+        "predicted_severity": 3.08,
+        "routed_to_manual_review": true
+      },
+      {
+        "id": "ML-269",
+        "language": "Hausa",
+        "text": "Wasu matasa dauke da makamai sun shiga rumfar zabe suna barazana ga masu kada kuri'a.",
+        "true_category": "Crowd_Disruption",
+        "predicted_category": "Accessibility_Barrier",
+        "confidence": 0.34,
+        "true_severity": 4,
+        "predicted_severity": 2.73,
+        "routed_to_manual_review": true
+      },
+      {
+        "id": "ML-280",
+        "language": "Yoruba",
+        "text": "Awon janduku wo ibudo idibo lati tu apoti ibo ka ki awon olopaa to le won lo.",
+        "true_category": "Crowd_Disruption",
         "predicted_category": "EC8A_Posted_Clean",
-        "confidence": 0.309,
-        "true_severity": 1,
-        "predicted_severity": 1.52,
-        "routed_to_manual_review": true,
-        "error_type": "low_confidence_abstention"
+        "confidence": 0.303,
+        "true_severity": 4,
+        "predicted_severity": 2.18,
+        "routed_to_manual_review": true
       }
     ]
   }

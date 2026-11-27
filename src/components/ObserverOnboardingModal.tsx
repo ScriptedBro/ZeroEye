@@ -2,8 +2,10 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { AuthSession, PollingUnit } from "@/types/zeroeye";
-import { sha256Hex } from "@/lib/crypto/merkle-seal";
-import { getOrCreateDeviceSigningKey } from "@/lib/crypto/device-keys";
+import {
+  getOrCreateDeviceNullifierSecret,
+  getOrCreateDeviceSigningKey,
+} from "@/lib/crypto/device-keys";
 import { PollingUnitSelector } from "./PollingUnitSelector";
 import {
   BadgeCheck,
@@ -12,12 +14,10 @@ import {
   ChevronLeft,
   ChevronRight,
   Compass,
-  CreditCard,
   Lock,
   MapPin,
   Radio,
   ShieldCheck,
-  Upload,
   Wifi,
   WifiOff,
   X,
@@ -46,10 +46,6 @@ interface ObserverOnboardingModalProps {
   isOnline: boolean;
 }
 
-function normalizeVin(input: string): string {
-  return input.replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
-}
-
 export function ObserverOnboardingModal({
   isOpen,
   onClose,
@@ -72,25 +68,20 @@ export function ObserverOnboardingModal({
   const [motionChecked, setMotionChecked] = useState<boolean>(false);
   const [swReady, setSwReady] = useState<boolean>(false);
 
-  // Enrollment state
-  const isCustomEnrolled = Boolean(
+  const isEnrolled = Boolean(
     authSession &&
-      (authSession.userId.startsWith("cit-") ||
+      (authSession.userId.startsWith("anon-") ||
         authSession.userId.startsWith("cso-"))
   );
-  const [showEnrollForm, setShowEnrollForm] =
-    useState<boolean>(!isCustomEnrolled);
-  const [enrollTab, setEnrollTab] = useState<"CITIZEN_VIN" | "CSO_CODE">(
-    "CITIZEN_VIN"
+  const [showEnrollForm, setShowEnrollForm] = useState<boolean>(!isEnrolled);
+  const [enrollTab, setEnrollTab] = useState<"ANONYMOUS_DEVICE" | "CSO_CODE">(
+    "ANONYMOUS_DEVICE"
   );
 
-  // Citizen VIN fields (local-only, zero-PII)
-  const [vinInput, setVinInput] = useState<string>("");
-  const [citizenName, setCitizenName] = useState<string>("");
-  const [stayPseudonymous, setStayPseudonymous] = useState<boolean>(false);
-  const [localPvcPreview, setLocalPvcPreview] = useState<string | null>(null);
+  // Anonymous observer (default — zero identity collected)
+  const [optionalAlias, setOptionalAlias] = useState<string>("");
 
-  // CSO Accreditation Code fields
+  // Optional CSO Accreditation Code fields
   const [csoFullName, setCsoFullName] = useState<string>("");
   const [csoOrg, setCsoOrg] = useState<string>("");
   const [csoCode, setCsoCode] = useState<string>("");
@@ -104,13 +95,13 @@ export function ObserverOnboardingModal({
 
     if (isOpen && !dialog.open) {
       setStep(1);
-      setShowEnrollForm(!isCustomEnrolled);
+      setShowEnrollForm(!isEnrolled);
       setEnrollError(null);
       dialog.showModal();
     } else if (!isOpen && dialog.open) {
       dialog.close();
     }
-  }, [isOpen, isCustomEnrolled]);
+  }, [isOpen, isEnrolled]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -118,7 +109,6 @@ export function ObserverOnboardingModal({
 
     const handleClose = () => {
       dialog.returnValue = "";
-      setLocalPvcPreview(null);
       onClose();
     };
     dialog.addEventListener("close", handleClose);
@@ -134,63 +124,35 @@ export function ObserverOnboardingModal({
     }
   }, [isOpen]);
 
-  const handleLocalPvcFile = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        setLocalPvcPreview(reader.result);
-      }
-    };
-    reader.readAsDataURL(file);
-  };
-
-  const handleEnrollCitizenVin = async () => {
+  const handleEnrollAnonymous = async () => {
     setEnrollError(null);
-    const cleaned = normalizeVin(vinInput);
-    if (cleaned.length !== 19) {
-      setEnrollError(
-        `A Nigerian PVC Voter Identification Number (VIN) must be 19 alphanumeric characters (currently ${cleaned.length}/19).`
-      );
-      return;
-    }
-    if (!stayPseudonymous && citizenName.trim().length < 2) {
-      setEnrollError(
-        "Enter your display name or check 'Stay pseudonymous' to enroll anonymously."
-      );
-      return;
-    }
-
     setIsEnrolling(true);
     try {
-      // Hash VIN strictly on-device — raw VIN & PVC image NEVER leave this browser
-      const vinCommitmentHash = await sha256Hex(`ZEROEYE_VIN_V1:${cleaned}`);
-      // Generate non-extractable WebCrypto ECDSA P-256 device keypair; send ONLY public JWK
-      const deviceKey = await getOrCreateDeviceSigningKey("observer_ecdsa_device_key");
+      // Generate non-extractable ECDSA device key + local-only CSPRNG nullifier secret.
+      // Zero voter card numbers, phone numbers, or personal identity collected.
+      const [deviceKey] = await Promise.all([
+        getOrCreateDeviceSigningKey("observer_ecdsa_device_key"),
+        getOrCreateDeviceNullifierSecret(),
+      ]);
+
       const res = await fetch("/api/auth/enroll", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          mode: "CITIZEN_VIN",
-          vinCommitmentHash,
-          displayName: citizenName.trim(),
-          stayPseudonymous,
+          mode: "ANONYMOUS_DEVICE",
+          alias: optionalAlias.trim(),
           publicKeyJwk: deviceKey.publicKeyJwk,
         }),
       });
       const data = await res.json();
       if (!res.ok) {
-        setEnrollError(data.error || "Could not complete VIN enrollment.");
+        setEnrollError(data.error || "Could not create anonymous observer session.");
         return;
       }
-      // Immediately clear raw VIN and local PVC preview from memory
-      setVinInput("");
-      setLocalPvcPreview(null);
       onEnrollSession(data.session);
       setShowEnrollForm(false);
     } catch {
-      setEnrollError("Network error during enrollment. Check connection.");
+      setEnrollError("Network error during setup. Check your connection.");
     } finally {
       setIsEnrolling(false);
     }
@@ -199,7 +161,7 @@ export function ObserverOnboardingModal({
   const handleEnrollCsoCode = async () => {
     setEnrollError(null);
     if (csoFullName.trim().length < 2) {
-      setEnrollError("Please enter your full name.");
+      setEnrollError("Please enter your observer name or alias.");
       return;
     }
     if (!csoCode.trim()) {
@@ -211,7 +173,11 @@ export function ObserverOnboardingModal({
 
     setIsEnrolling(true);
     try {
-      const deviceKey = await getOrCreateDeviceSigningKey("observer_ecdsa_device_key");
+      const [deviceKey] = await Promise.all([
+        getOrCreateDeviceSigningKey("observer_ecdsa_device_key"),
+        getOrCreateDeviceNullifierSecret(),
+      ]);
+
       const res = await fetch("/api/auth/enroll", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -249,11 +215,10 @@ export function ObserverOnboardingModal({
       aria-labelledby="onboarding-dialog-title"
       className="m-auto w-full max-w-2xl rounded-lg border border-[#DCE3EE] bg-white p-0 text-[#0F172A] shadow-xl"
     >
-      {/* Header */}
       <div className="flex items-center justify-between gap-3 border-b border-[#DCE3EE] bg-[#F5F7FA] px-5 py-4">
         <div>
           <div className="flex items-center gap-2">
-            <span className="tabular-mono rounded border border-[#1E40AF]/25 bg-[#EFF6FF] px-2 py-0.5 text-[11px] font-semibold text-[#1E40AF]">
+            <span className="tabular-mono rounded border border-[#1E40AF]/25 bg-[#EFF6FF] px-2 py-0.5 text-xs font-semibold text-[#1E40AF]">
               Step {step} of 3
             </span>
             <span className="text-xs font-medium text-[#526077]">
@@ -264,23 +229,22 @@ export function ObserverOnboardingModal({
             id="onboarding-dialog-title"
             className="font-editorial mt-1 text-lg font-semibold text-[#0F172A]"
           >
-            {step === 1 && "Verify Identity & Choose Your Polling Unit"}
+            {step === 1 && "Start Anonymously & Choose Polling Unit"}
             {step === 2 && "Check Camera, Location & Sensors"}
-            {step === 3 && "Offline & Privacy Readiness"}
+            {step === 3 && "Offline Backup & Privacy Readiness"}
           </h2>
         </div>
 
         <button
           type="button"
           onClick={onClose}
-          aria-label="Skip pre-flight check"
+          aria-label="Close pre-flight check"
           className="flex min-h-11 min-w-11 items-center justify-center rounded-md border border-[#DCE3EE] bg-white text-[#334155] transition-colors hover:bg-[#EDF1F7] hover:text-[#0F172A]"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
 
-      {/* Step progress bar */}
       <div className="grid grid-cols-3 gap-1 bg-[#EDF1F7] px-5 py-2">
         {[1, 2, 3].map((s) => (
           <div
@@ -292,58 +256,53 @@ export function ObserverOnboardingModal({
         ))}
       </div>
 
-      {/* Body */}
-      <div className="max-h-[68dvh] overflow-y-auto p-5 text-xs">
+      <div className="max-h-[68dvh] overflow-y-auto p-5 text-sm">
         {step === 1 && (
           <div className="space-y-5">
-            {/* Section A: Observer Identity / Accreditation */}
             {!showEnrollForm && authSession ? (
               <div className="rounded-md border border-[#6EE7B7] bg-[#ECFDF5] p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#0F6E4B]">
+                    <div className="flex items-center gap-1.5 text-xs font-semibold text-[#0F6E4B]">
                       <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-                      <span>Active Observer Credential</span>
+                      <span>Active Observer Session</span>
                     </div>
                     <div className="mt-1 text-sm font-semibold text-[#0F172A]">
                       {authSession.name}
                     </div>
                     <div className="text-xs text-[#334155]">
-                      {authSession.organization} •{" "}
-                      <span className="tabular-mono text-[11px]">
-                        {authSession.userId}
-                      </span>
+                      {authSession.organization}
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={() => setShowEnrollForm(true)}
-                    className="min-h-11 rounded-md border border-[#0F6E4B]/30 bg-white px-3 py-1.5 text-xs font-semibold text-[#0F6E4B] transition-colors hover:bg-[#F5F7FA]"
+                    className="min-h-11 rounded-md border border-[#0F6E4B]/30 bg-white px-3 py-1.5 text-xs font-semibold text-[#0F6E4B] hover:bg-[#F5F7FA]"
                   >
-                    Change Identity
+                    Switch Mode
                   </button>
                 </div>
               </div>
             ) : (
               <div className="rounded-lg border border-[#DCE3EE] bg-[#F5F7FA] p-4">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                  <div className="text-xs font-semibold text-[#0F172A]">
-                    Verify Your Observer Identity
+                  <div className="text-sm font-semibold text-[#0F172A]">
+                    Choose Observer Mode
                   </div>
                   <div className="inline-flex rounded-md border border-[#DCE3EE] bg-white p-0.5">
                     <button
                       type="button"
                       onClick={() => {
-                        setEnrollTab("CITIZEN_VIN");
+                        setEnrollTab("ANONYMOUS_DEVICE");
                         setEnrollError(null);
                       }}
                       className={`min-h-11 rounded px-3 py-1.5 text-xs font-semibold transition-colors ${
-                        enrollTab === "CITIZEN_VIN"
+                        enrollTab === "ANONYMOUS_DEVICE"
                           ? "bg-[#1E40AF] text-white"
                           : "text-[#334155] hover:bg-[#F5F7FA]"
                       }`}
                     >
-                      Citizen (PVC / VIN)
+                      Anonymous (Default)
                     </button>
                     <button
                       type="button"
@@ -357,131 +316,48 @@ export function ObserverOnboardingModal({
                           : "text-[#334155] hover:bg-[#F5F7FA]"
                       }`}
                     >
-                      CSO Accreditation Code
+                      CSO Code (Optional)
                     </button>
                   </div>
                 </div>
 
-                {enrollTab === "CITIZEN_VIN" ? (
+                {enrollTab === "ANONYMOUS_DEVICE" ? (
                   <div className="space-y-3">
-                    <div className="flex items-start gap-2 rounded-md border border-[#93C5FD] bg-[#EFF6FF] p-2.5 text-[11px] leading-relaxed text-[#1E3A8A]">
+                    <div className="flex items-start gap-2 rounded-md border border-[#93C5FD] bg-[#EFF6FF] p-3 text-xs leading-relaxed text-[#1E3A8A]">
                       <Lock
-                        className="mt-0.5 h-3.5 w-3.5 shrink-0"
+                        className="mt-0.5 h-4 w-4 shrink-0"
                         aria-hidden="true"
                       />
                       <span>
-                        <strong>Zero-PII Guarantee:</strong> ZeroEye never
-                        connects to INEC servers and never uploads your VIN or
-                        PVC photo. Your 19-character VIN is hashed locally on
-                        this phone into an anonymous witness commitment.
+                        <strong>No Personal Identity Collected:</strong> ZeroEye
+                        never asks for your voter card (VIN), phone number, or
+                        real name. Your phone creates a private random signing
+                        key locally so you can submit reports anonymously.
                       </span>
                     </div>
 
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <div>
-                        <label
-                          htmlFor="citizen-vin-input"
-                          className="mb-1 block text-[11px] font-semibold text-[#0F172A]"
-                        >
-                          19-Character PVC VIN
-                        </label>
-                        <input
-                          id="citizen-vin-input"
-                          type="text"
-                          autoComplete="off"
-                          spellCheck={false}
-                          value={vinInput}
-                          onChange={(e) => setVinInput(e.target.value)}
-                          placeholder="e.g. 90F5 B123 4567 8901 234"
-                          className="tabular-mono min-h-11 w-full rounded-md border border-[#8A99AD] bg-white px-3 py-2 text-xs text-[#0F172A] placeholder-[#526077]"
-                        />
-                        <div className="mt-1 text-[10px] text-[#526077]">
-                          {normalizeVin(vinInput).length}/19 characters (stays
-                          on device)
-                        </div>
-                      </div>
-
-                      <div>
-                        <label
-                          htmlFor="citizen-name-input"
-                          className="mb-1 block text-[11px] font-semibold text-[#0F172A]"
-                        >
-                          Your Display Name
-                        </label>
-                        <input
-                          id="citizen-name-input"
-                          type="text"
-                          disabled={stayPseudonymous}
-                          value={citizenName}
-                          onChange={(e) => setCitizenName(e.target.value)}
-                          placeholder="e.g. Chinedu Okafor"
-                          className="min-h-11 w-full rounded-md border border-[#8A99AD] bg-white px-3 py-2 text-xs text-[#0F172A] placeholder-[#526077] disabled:bg-[#EDF1F7]"
-                        />
-                        <label className="mt-1.5 flex cursor-pointer items-center gap-1.5 text-[11px] text-[#334155]">
-                          <input
-                            type="checkbox"
-                            checked={stayPseudonymous}
-                            onChange={(e) =>
-                              setStayPseudonymous(e.target.checked)
-                            }
-                            className="h-4 w-4 accent-[#1E40AF]"
-                          />
-                          <span>Stay pseudonymous (hide my name)</span>
-                        </label>
-                      </div>
-                    </div>
-
-                    {/* Optional Local-Only PVC Reference Photo */}
-                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-dashed border-[#8A99AD] bg-white px-3 py-2">
-                      <div className="flex items-center gap-2 text-[11px] text-[#526077]">
-                        <CreditCard
-                          className="h-4 w-4 text-[#1E40AF]"
-                          aria-hidden="true"
-                        />
-                        <span>
-                          Optional: view your PVC locally to read off your VIN
-                          (never uploaded)
-                        </span>
-                      </div>
-                      <label className="flex min-h-11 cursor-pointer items-center gap-1.5 rounded-md border border-[#8A99AD] bg-[#F5F7FA] px-3 py-1.5 text-[11px] font-semibold text-[#0F172A] hover:bg-[#EDF1F7]">
-                        <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>View PVC Locally</span>
-                        <input
-                          type="file"
-                          accept="image/*"
-                          onChange={handleLocalPvcFile}
-                          className="sr-only"
-                        />
+                    <div>
+                      <label
+                        htmlFor="anon-alias-input"
+                        className="mb-1 block text-xs font-semibold text-[#0F172A]"
+                      >
+                        Optional Nickname (Leave blank to stay fully anonymous)
                       </label>
+                      <input
+                        id="anon-alias-input"
+                        type="text"
+                        autoComplete="off"
+                        value={optionalAlias}
+                        onChange={(e) => setOptionalAlias(e.target.value)}
+                        placeholder="Leave blank for Anonymous Observer"
+                        className="min-h-11 w-full rounded-md border border-[#8A99AD] bg-white px-3 py-2 text-sm text-[#0F172A] placeholder-[#526077]"
+                      />
                     </div>
-
-                    {localPvcPreview && (
-                      <div className="overflow-hidden rounded-md border border-[#DCE3EE] bg-white p-2">
-                        <div className="mb-1 flex items-center justify-between text-[10px] font-semibold text-[#0F6E4B]">
-                          <span>
-                            Local-only preview (discarded immediately on enroll)
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => setLocalPvcPreview(null)}
-                            className="text-[#B91C1C] underline"
-                          >
-                            Clear
-                          </button>
-                        </div>
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={localPvcPreview}
-                          alt="Local PVC card reference"
-                          className="max-h-36 w-full rounded object-contain bg-[#11151C]"
-                        />
-                      </div>
-                    )}
 
                     {enrollError && (
                       <p
                         role="alert"
-                        className="rounded-md border border-[#FCA5A5] bg-[#FEF2F2] px-3 py-2 text-[11px] font-medium text-[#B91C1C]"
+                        className="rounded-md border border-[#FCA5A5] bg-[#FEF2F2] px-3 py-2 text-xs font-medium text-[#B91C1C]"
                       >
                         {enrollError}
                       </p>
@@ -489,15 +365,15 @@ export function ObserverOnboardingModal({
 
                     <button
                       type="button"
-                      onClick={handleEnrollCitizenVin}
+                      onClick={handleEnrollAnonymous}
                       disabled={isEnrolling}
-                      className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-md bg-[#1E40AF] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#1E3A8A] disabled:opacity-50"
+                      className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-md bg-[#1E40AF] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#1E3A8A] disabled:opacity-50"
                     >
                       <ShieldCheck className="h-4 w-4" aria-hidden="true" />
                       <span>
                         {isEnrolling
-                          ? "Creating On-Device Credential…"
-                          : "Verify VIN & Enroll On-Device"}
+                          ? "Creating Anonymous Device Key…"
+                          : "Start Anonymously on This Device"}
                       </span>
                     </button>
                   </div>
@@ -507,9 +383,9 @@ export function ObserverOnboardingModal({
                       <div>
                         <label
                           htmlFor="cso-name-input"
-                          className="mb-1 block text-[11px] font-semibold text-[#0F172A]"
+                          className="mb-1 block text-xs font-semibold text-[#0F172A]"
                         >
-                          Observer Full Name
+                          Observer Name or Alias
                         </label>
                         <input
                           id="cso-name-input"
@@ -517,13 +393,13 @@ export function ObserverOnboardingModal({
                           value={csoFullName}
                           onChange={(e) => setCsoFullName(e.target.value)}
                           placeholder="e.g. Aisha Mohammed"
-                          className="min-h-11 w-full rounded-md border border-[#8A99AD] bg-white px-3 py-2 text-xs text-[#0F172A] placeholder-[#526077]"
+                          className="min-h-11 w-full rounded-md border border-[#8A99AD] bg-white px-3 py-2 text-sm text-[#0F172A] placeholder-[#526077]"
                         />
                       </div>
                       <div>
                         <label
                           htmlFor="cso-code-input"
-                          className="mb-1 block text-[11px] font-semibold text-[#0F172A]"
+                          className="mb-1 block text-xs font-semibold text-[#0F172A]"
                         >
                           CSO Accreditation Code
                         </label>
@@ -535,7 +411,7 @@ export function ObserverOnboardingModal({
                           value={csoCode}
                           onChange={(e) => setCsoCode(e.target.value)}
                           placeholder="e.g. ZE-YIAGA-2026"
-                          className="tabular-mono min-h-11 w-full rounded-md border border-[#8A99AD] bg-white px-3 py-2 text-xs text-[#0F172A] placeholder-[#526077]"
+                          className="tabular-mono min-h-11 w-full rounded-md border border-[#8A99AD] bg-white px-3 py-2 text-sm text-[#0F172A] placeholder-[#526077]"
                         />
                       </div>
                     </div>
@@ -543,10 +419,9 @@ export function ObserverOnboardingModal({
                     <div>
                       <label
                         htmlFor="cso-org-input"
-                        className="mb-1 block text-[11px] font-semibold text-[#0F172A]"
+                        className="mb-1 block text-xs font-semibold text-[#0F172A]"
                       >
-                        CSO / Observer Mission (Optional — auto-filled for known
-                        codes)
+                        CSO / Observer Mission (Optional)
                       </label>
                       <input
                         id="cso-org-input"
@@ -554,14 +429,14 @@ export function ObserverOnboardingModal({
                         value={csoOrg}
                         onChange={(e) => setCsoOrg(e.target.value)}
                         placeholder="Yiaga Africa, CLEEN Foundation, TMG…"
-                        className="min-h-11 w-full rounded-md border border-[#8A99AD] bg-white px-3 py-2 text-xs text-[#0F172A] placeholder-[#526077]"
+                        className="min-h-11 w-full rounded-md border border-[#8A99AD] bg-white px-3 py-2 text-sm text-[#0F172A] placeholder-[#526077]"
                       />
                     </div>
 
                     {enrollError && (
                       <p
                         role="alert"
-                        className="rounded-md border border-[#FCA5A5] bg-[#FEF2F2] px-3 py-2 text-[11px] font-medium text-[#B91C1C]"
+                        className="rounded-md border border-[#FCA5A5] bg-[#FEF2F2] px-3 py-2 text-xs font-medium text-[#B91C1C]"
                       >
                         {enrollError}
                       </p>
@@ -571,13 +446,13 @@ export function ObserverOnboardingModal({
                       type="button"
                       onClick={handleEnrollCsoCode}
                       disabled={isEnrolling}
-                      className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-md bg-[#1E40AF] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#1E3A8A] disabled:opacity-50"
+                      className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-md bg-[#1E40AF] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#1E3A8A] disabled:opacity-50"
                     >
                       <BadgeCheck className="h-4 w-4" aria-hidden="true" />
                       <span>
                         {isEnrolling
-                          ? "Verifying Accreditation…"
-                          : "Verify CSO Accreditation"}
+                          ? "Checking CSO Code…"
+                          : "Activate CSO Observer Session"}
                       </span>
                     </button>
                   </div>
@@ -585,7 +460,6 @@ export function ObserverOnboardingModal({
               </div>
             )}
 
-            {/* Section B: Nationwide Polling Unit Selector (36 States + FCT + GPS Auto-Detect) */}
             <div className="border-t border-[#DCE3EE] pt-4">
               <PollingUnitSelector
                 selectedPu={selectedPu}
@@ -593,13 +467,13 @@ export function ObserverOnboardingModal({
                 onGpsDetected={onGpsDetected}
                 idPrefix="onboarding-pu"
               />
-              <p className="mt-2 text-[11px] leading-relaxed text-[#526077]">
-                Your exact GPS coordinates stay on this phone. ZeroEye only
-                confirms you are inside the 150m perimeter of{" "}
+              <p className="mt-2 text-xs leading-relaxed text-[#526077]">
+                Your exact GPS location stays on this phone. ZeroEye checks
+                whether you are within the 150m perimeter of{" "}
                 <span className="font-semibold text-[#0F172A]">
                   {selectedPu.name}
-                </span>
-                .
+                </span>{" "}
+                without uploading your coordinates.
               </p>
             </div>
           </div>
@@ -607,25 +481,24 @@ export function ObserverOnboardingModal({
 
         {step === 2 && (
           <div className="space-y-3">
-            <p className="text-xs leading-relaxed text-[#334155]">
+            <p className="text-sm leading-relaxed text-[#334155]">
               Grant permissions once before polls open so you can capture and
-              seal observations without delays.
+              send observations smoothly.
             </p>
 
-            {/* Camera check */}
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#DCE3EE] bg-white p-3.5">
               <div className="flex items-start gap-3">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[#EFF6FF] text-[#1E40AF]">
-                  <Camera className="h-4 w-4" aria-hidden="true" />
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-[#EFF6FF] text-[#1E40AF]">
+                  <Camera className="h-5 w-5" aria-hidden="true" />
                 </div>
                 <div>
                   <div className="font-semibold text-[#0F172A]">
                     Camera Access
                   </div>
-                  <div className="text-[11px] text-[#526077]">
+                  <div className="text-xs text-[#526077]">
                     {cameraActive
                       ? "Live camera active and ready to snap photos."
-                      : "Test your rear camera (or load photos later)."}
+                      : "Test your rear camera (or pick photos later)."}
                   </div>
                 </div>
               </div>
@@ -642,17 +515,16 @@ export function ObserverOnboardingModal({
               </button>
             </div>
 
-            {/* GPS check */}
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#DCE3EE] bg-white p-3.5">
               <div className="flex min-w-0 flex-1 items-start gap-3">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[#EFF6FF] text-[#1E40AF]">
-                  <MapPin className="h-4 w-4" aria-hidden="true" />
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-[#EFF6FF] text-[#1E40AF]">
+                  <MapPin className="h-5 w-5" aria-hidden="true" />
                 </div>
                 <div className="min-w-0">
                   <div className="font-semibold text-[#0F172A]">
                     Polling Unit Location Check
                   </div>
-                  <div className="truncate text-[11px] text-[#526077]">
+                  <div className="truncate text-xs text-[#526077]">
                     {gpsStatus}
                   </div>
                 </div>
@@ -666,24 +538,23 @@ export function ObserverOnboardingModal({
                     : "border border-[#8A99AD] bg-white text-[#0F172A] hover:bg-[#EDF1F7]"
                 }`}
               >
-                {gpsVerifiedInside ? "Location Verified" : "Check Location"}
+                {gpsVerifiedInside ? "Location Ready" : "Check Location"}
               </button>
             </div>
 
-            {/* Motion sensor check */}
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#DCE3EE] bg-white p-3.5">
               <div className="flex items-start gap-3">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[#EFF6FF] text-[#1E40AF]">
-                  <Compass className="h-4 w-4" aria-hidden="true" />
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-[#EFF6FF] text-[#1E40AF]">
+                  <Compass className="h-5 w-5" aria-hidden="true" />
                 </div>
                 <div>
                   <div className="font-semibold text-[#0F172A]">
-                    Anti-Recapture Motion Sensor
+                    Motion Sensor Check
                   </div>
-                  <div className="text-[11px] text-[#526077]">
+                  <div className="text-xs text-[#526077]">
                     {motionChecked
-                      ? "Device motion liveness enabled."
-                      : "Confirms handheld capture (required on iOS Safari)."}
+                      ? "Device motion check enabled."
+                      : "Optional handheld motion check (required on iOS Safari)."}
                   </div>
                 </div>
               </div>
@@ -714,40 +585,42 @@ export function ObserverOnboardingModal({
                   )}
                   <span>{isOnline ? "Online Now" : "Offline Mode Active"}</span>
                 </div>
-                <p className="mt-1 text-[11px] leading-relaxed text-[#526077]">
+                <p className="mt-1 text-xs leading-relaxed text-[#526077]">
                   {swReady
-                    ? "Offline cache is active. You can reload and record reports without internet."
-                    : "Reports are saved securely on this device even if signal drops."}
+                    ? "Offline cache is active. You can record and lock reports even without internet."
+                    : "Reports are encrypted and saved on this phone if mobile signal drops."}
                 </p>
               </div>
 
               <div className="rounded-md border border-[#DCE3EE] bg-[#F5F7FA] p-3.5">
                 <div className="flex items-center gap-2 font-semibold text-[#0F172A]">
                   <Radio className="h-4 w-4 text-[#1E40AF]" aria-hidden="true" />
-                  <span>160-Char SMS Backup</span>
+                  <span>SMS Backup &amp; Status Tracking</span>
                 </div>
-                <p className="mt-1 text-[11px] leading-relaxed text-[#526077]">
-                  If mobile data is unavailable, send the 160-character SMS
-                  timestamp from Saved Reports and sync photos later.
+                <p className="mt-1 text-xs leading-relaxed text-[#526077]">
+                  Send a 160-character SMS code when data fails, and track
+                  whether the Situation Room received and reviewed your report
+                  in Saved Reports.
                 </p>
               </div>
             </div>
 
             <div className="rounded-md border border-[#6EE7B7] bg-[#ECFDF5] p-3.5 text-[#0F6E4B]">
               <div className="font-semibold">
-                Field Capture Workflow (Snap → Mask → Submit)
+                3-Step Field Workflow (Snap → Blur Faces → Send)
               </div>
-              <ol className="mt-1.5 list-decimal space-y-1 pl-4 text-[11px]">
+              <ol className="mt-1.5 list-decimal space-y-1 pl-4 text-xs">
                 <li>
                   Tap <strong>Live Camera</strong>, then{" "}
-                  <strong>Snap Photo to Mask</strong> to freeze the frame.
+                  <strong>Snap Photo to Mask</strong> (or load an image).
                 </li>
                 <li>
-                  Drag privacy boxes over any bystander faces or voter cards.
+                  Faces are blurred automatically on your phone; drag extra
+                  masks over any voter card.
                 </li>
                 <li>
-                  Choose the Electoral Act category, dictate or type notes, and
-                  tap <strong>Submit Secured Observation</strong>.
+                  Pick what happened, type or speak your note in your language,
+                  and tap <strong>Lock &amp; Send Report</strong>.
                 </li>
               </ol>
             </div>
@@ -755,12 +628,11 @@ export function ObserverOnboardingModal({
         )}
       </div>
 
-      {/* Footer */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#DCE3EE] bg-[#F5F7FA] px-5 py-3.5">
         <button
           type="button"
           onClick={onClose}
-          className="min-h-11 rounded-md px-3 py-2 text-xs font-medium text-[#526077] transition-colors hover:text-[#0F172A]"
+          className="min-h-11 rounded-md px-3 py-2 text-xs font-medium text-[#526077] hover:text-[#0F172A]"
         >
           Skip Pre-Flight
         </button>
@@ -770,7 +642,7 @@ export function ObserverOnboardingModal({
             <button
               type="button"
               onClick={() => setStep((s) => (s === 3 ? 2 : 1))}
-              className="flex min-h-11 items-center gap-1 rounded-md border border-[#8A99AD] bg-white px-3.5 py-2 text-xs font-semibold text-[#0F172A] transition-colors hover:bg-[#EDF1F7]"
+              className="flex min-h-11 items-center gap-1 rounded-md border border-[#8A99AD] bg-white px-3.5 py-2 text-xs font-semibold text-[#0F172A] hover:bg-[#EDF1F7]"
             >
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
               <span>Back</span>
@@ -781,7 +653,7 @@ export function ObserverOnboardingModal({
             <button
               type="button"
               onClick={() => setStep((s) => (s === 1 ? 2 : 3))}
-              className="flex min-h-11 items-center gap-1 rounded-md bg-[#1E40AF] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#1E3A8A]"
+              className="flex min-h-11 items-center gap-1 rounded-md bg-[#1E40AF] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1E3A8A]"
             >
               <span>Continue</span>
               <ChevronRight className="h-4 w-4" aria-hidden="true" />
@@ -790,7 +662,7 @@ export function ObserverOnboardingModal({
             <button
               type="button"
               onClick={onComplete}
-              className="flex min-h-11 items-center gap-1.5 rounded-md bg-[#0F6E4B] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0B5A3D]"
+              className="flex min-h-11 items-center gap-1.5 rounded-md bg-[#0F6E4B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0B5A3D]"
             >
               <Check className="h-4 w-4" aria-hidden="true" />
               <span>Enter Field Capture</span>

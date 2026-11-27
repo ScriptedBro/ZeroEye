@@ -1,7 +1,7 @@
 # ZeroEye — Verifiable Civic Witness Ledger for Election Observers
 
-> Offline-first, privacy-preserving election observation PWA combining real on-device ONNX AI (triage, severity ranking & automatic face redaction), Circom Groth16 zero-knowledge location proofs, and dual-supervisor verification.  
-> **Track:** Track 5 (Election Observation & Citizen Accountability — 5A, 5B, 5C) | **Hackathon:** #AI4Elections (2026–2027) | **Status:** Working Prototype
+> Offline-first, privacy-preserving election observation PWA combining real on-device ONNX AI (triage, severity ranking & automatic face blur), zero-knowledge geofence filtering, anonymous report status tracking (5E), and dual-supervisor verification.  
+> **Track:** Track 5 (Election Observation & Citizen Accountability — 5A, 5B, 5C, 5E) | **Hackathon:** #AI4Elections (2026–2027) | **Status:** Working Prototype
 
 ---
 
@@ -57,21 +57,20 @@ npm run build
 All three workspaces are directly accessible from the Landing Page (`/`):
 
 1. **Field Observer App (`/workbench`)**
-   - Complete the 3-step Pre-Flight onboarding using either **Citizen PVC/VIN** (any 19 alphanumeric chars, e.g. `90F5B12345678901234` — hashed strictly on-device, never transmitted) or **CSO Code** (e.g. `ZE-YIAGA-2026`).
-   - Switch Observation Language (English, Pidgin, Hausa, Yoruba, Igbo) to see the localized Field Capture UI.
-   - Load a photo or snap from camera, add optional PVC masks, check **Demo Mode** if testing off-site (or verify real GPS on-site), enter a multilingual note, and submit.
-   - Open **Saved Reports** to view AES-GCM encryption details, copy/send the 160-char SMS anchor, delete individual reports, or test **Emergency Wipe Vault**.
+   - Start **Anonymously by default** (zero voter card/VIN, phone number, or personal identity collected) or enter an optional CSO code (e.g., `ZE-YIAGA-2026`).
+   - Switch Language (English, Pidgin, Hausa, Yoruba, Igbo) to localize Field Capture labels and categories.
+   - Snap or load a photo (faces are blurred automatically offline via UltraFace-RFB-320 ONNX), verify GPS or toggle explicit **Demo Mode** (transparently badged `DEMO_UNVERIFIED_GPS` on the server—never marked verified presence), enter notes, and lock & submit.
+   - Open **Saved Reports** to copy/send the 160-char SMS backup, **track receipt & supervisor handling status (5E)**, delete individual reports, or test **Emergency Wipe Vault**.
 
 2. **CSO Situation Room (`/admin/situation-room`)**
-   - Sign in with accredited staff demo credentials (authenticated via server-side HMAC-SHA256 sessions + non-extractable device ECDSA P-256 keys):
-     - **Supervisor 1:** ID `SUP-YIAGA-104` | Passcode `ZeroEye-Sup1-2026!`
-     - **Supervisor 2:** ID `SUP-SITROOM-209` | Passcode `ZeroEye-Sup2-2026!`
-     - **Auditor:** ID `AUDITOR-EU-401` | Passcode `ZeroEye-Audit-2026!`
-   - Inspect the **Severity-Ranked Triage Ledger**, co-sign a dossier as Supervisor 1, sign out, and sign in as Supervisor 2 to complete the **2-of-2 publication gate**.
-   - Switch to **Track 5 Logistics & Accessibility Insights** to view privacy-suppressed (`k >= 5`) state accessibility gaps and `GradientBoostingRegressor` delivery delay drivers.
+   - Use the **Hackathon Evaluation Quick-Fill** buttons right under the login form (or type credentials manually; always override `ZEROEYE_SESSION_SECRET` and `ZEROEYE_PASSCODE_*` env vars on hosted deployments):
+     - **Supervisor 1:** `SUP-YIAGA-104` / `ZeroEye-Sup1-2026!`
+     - **Supervisor 2:** `SUP-SITROOM-209` / `ZeroEye-Sup2-2026!`
+     - **Auditor:** `AUDITOR-EU-401` / `ZeroEye-Audit-2026!`
+   - Inspect the **Severity-Ranked Triage Ledger**, co-sign as Supervisor 1 & Supervisor 2, and switch to **Track 5 Logistics & Accessibility Insights**.
 
 3. **Independent Forensic Verifier (`/verifier`)**
-   - Load any exported `.zeroeye.json` dossier manifest, click any of the 8 Merkle leaves, click **Tamper 1 Byte**, and observe immediate cryptographic tamper detection alongside real `snarkjs.groth16.verify` and Polling Unit bounds validation.
+   - Click **Load Sample Verified Dossier** (or upload any `.zeroeye.json` manifest) to inspect all 8 Merkle leaves, test **Tamper 1 Byte**, and run in-browser `snarkjs.groth16.verify` + Polling Unit bounds verification.
 
 ---
 
@@ -80,12 +79,12 @@ All three workspaces are directly accessible from the Landing Page (`/`):
 | Benchmark | Model / Method | Metric | Value | Notes |
 |---|---|---|---:|---|
 | Official Track 5 (`incident_reports_synthetic.csv`, $n=400$) | Trained TF-IDF + Logistic/Ridge (5-fold CV) | Macro-F1 / Sev MAE | `1.000` / `0.526` | Templated synthetic starter pack |
-| Combined 5-Class Electoral Act ($n=510$) | ZeroEye ONNX Triage (5-fold CV) | Accuracy / Macro-F1 | `0.929` / `0.928` | 400 Track 5 + 110 multilingual train |
-| Held-Out OOD Multilingual ($n=35$, 0 leakage) | Keyword Rule Baseline | Accuracy / Macro-F1 | `0.800` / `0.815` | Baseline comparison |
-| Held-Out OOD Multilingual ($n=35$, 0 leakage) | **ZeroEye ONNX Model (All)** | Accuracy / Macro-F1 / Sev MAE | **`0.857`** / **`0.855`** / **`0.509`** | Beats keyword baseline across 6 slices |
-| Held-Out OOD Multilingual (Selective, $\text{conf} \ge 0.65$) | **ZeroEye ONNX + Abstention Gate** | Selective Accuracy | **`1.000`** (`22/22`) | **100% (`5/5`) of errors routed to human review** |
+| Combined 5-Class Electoral Act ($n=510$) | Exact-Parity 5-Fold CV (`C=6.0`, balanced, in-fold 4×) | Accuracy / Macro-F1 / Sev MAE | `0.929` / `0.928` / `0.592` | Matches shipped ONNX model identically |
+| Held-Out OOD Multilingual ($n=100$, `0` leakage) | Keyword Rule Baseline | Accuracy / Macro-F1 | `0.710` (`71/100`) / `0.733` | 95% CI `[0.620, 0.790]` |
+| Held-Out OOD Multilingual ($n=100$, `0` leakage) | **ZeroEye ONNX Model** | Accuracy / Macro-F1 / Sev MAE | **`0.910`** (`91/100`) / **`0.909`** / **`0.540`** | 95% CI `[0.850, 0.960]`; McNemar $p = 0.0001$ |
+| Abstention Gate ($\text{conf} \ge 0.65$, $n=100$ OOD) | Confidence Routing to Human Review | Coverage / Errors Caught | `66%` (`66/100`) / `9/9` | `66/66` on accepted synthetic OOD split; 2-of-2 human review still mandatory |
 | Track 5 Logistics (`logistics_deliveries_synthetic.csv`, $n=300$) | `GradientBoostingRegressor` (5-fold CV) | $R^2$ / MAE | `0.705` / `0.754h` | Distance & rural settlement top drivers |
-| Circom Groth16 + `Poseidon(4)` Nullifier | `snarkjs` BN128 | Prove / Verify | `~724 ms` / `~37 ms` | GPS-jitter-invariant, PU-bound |
+| Circom Groth16 + `Poseidon(4)` Nullifier | `snarkjs` BN128 (device-local CSPRNG secret) | Prove / Verify | `~0.8s` / `~40ms` | Privacy-preserving geofence filter & epoch rate-limit |
 
 ---
 

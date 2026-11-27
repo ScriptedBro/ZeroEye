@@ -35,34 +35,36 @@ Full provenance is documented in [DATASHEET.md](./DATASHEET.md):
   - `polling_units_synthetic.csv` (900 rows)
   - `logistics_deliveries_synthetic.csv` (300 rows)
 - **Multilingual Civic Observation Corpus (`ml/data/multilingual_election_corpus.csv`, 100% synthetic, zero PII):**
-  - 145 rows across English, Nigerian Pidgin, Hausa, Yoruba, Igbo, and Code-Switched observations, strictly partitioned into **110 training rows** and **35 held-out out-of-distribution (OOD) test rows** with verified `0` text overlap.
+  - 210 rows across English, Nigerian Pidgin, Hausa, Yoruba, Igbo, and Code-Switched observations, strictly partitioned into **110 training rows** and **100 held-out out-of-distribution (OOD) test rows** with verified `0` text overlap.
 - **UltraFace-RFB-320:** Pre-trained public MIT-licensed face detector (WIDER FACE dataset); ZeroEye performs inference only with no face recognition or biometric identification.
 
 ---
 
 ## Evaluation
-Reproduced via `.venv/bin/python ml/train_triage_model.py` (`ml/evaluation_metrics.json`):
+Reproduced via `.venv/bin/python ml/train_triage_model.py` (`ml/evaluation_metrics.json`, version `2.1.0`):
 
 ### Benchmark A — Official Track 5 Starter Pack (`incident_reports_synthetic.csv`, $n = 400$, 7 raw classes, 5-fold Stratified CV)
 - **Category Accuracy:** `1.000` | **Macro-F1:** `1.000` *(templated synthetic baseline)*
-- **Severity (`0–4`) Regression:** MAE = `0.526`, RMSE = `0.662`, $R^2$ = `0.748`
+- **Severity (`0–4`) Regression:** MAE = `0.526`, RMSE = `0.663`, $R^2$ = `0.746`
 
-### Benchmark B — Combined 5-Class Electoral Act 5-Fold Stratified CV ($n = 510$)
-- **Accuracy:** `0.929` | **Macro-F1:** `0.928`
+### Benchmark B — Exact-Parity 5-Class Electoral Act 5-Fold Stratified CV ($n = 510$)
+- Evaluated with the **exact same hyperparameters** as the shipped ONNX model (`C = 6.0`, `class_weight = "balanced"`, 4× multilingual upweighting strictly inside each training fold):
+- **Accuracy:** `0.929` | **Macro-F1:** `0.928` | **Severity MAE:** `0.592`
 
-### Benchmark C — Strictly Held-Out OOD Multilingual Test Set ($n = 35$, zero leakage)
-- **ZeroEye ONNX Model:** Accuracy = `0.857`, Macro-F1 = `0.855`, Severity MAE = `0.509`
-- **Keyword Rule Baseline:** Accuracy = `0.800`, Macro-F1 = `0.815`
-- **Selective Accuracy above 0.65 Abstention Threshold:** `1.000` (`22/22` accepted predictions correct; `5/5` misclassifications were caught by the `< 0.65` gate and routed to manual review).
+### Benchmark C — Strictly Held-Out OOD Multilingual Test Set ($n = 100$, zero leakage)
+- **ZeroEye ONNX Model:** `91/100` Accuracy = `0.910` (95% CI `[0.850, 0.960]`), Macro-F1 = `0.909` (95% CI `[0.841, 0.958]`), Severity MAE = `0.540`
+- **Keyword Rule Baseline:** `71/100` Accuracy = `0.710` (95% CI `[0.620, 0.790]`), Macro-F1 = `0.733` (95% CI `[0.647, 0.808]`)
+- **Paired McNemar Exact Test:** ONNX right / Keyword wrong = `23`, Keyword right / ONNX wrong = `3` (two-sided exact $p = 0.0001$).
+- **Abstention Gate ($\text{conf} \ge 0.65$):** `66/100` accepted (`66%` coverage, `34%` routed to manual review); `66/66` correct on accepted predictions (`9/9` misclassifications caught by `< 0.65` gate on this synthetic OOD split; real-world field corpora should be expected to show non-zero selective error).
 
-| Language Slice (Held-Out OOD) | n | ONNX Accuracy | ONNX Macro-F1 | Keyword Baseline Acc | Mean Confidence |
-|---|---:|---:|---:|---:|---:|
-| Code-Switched | 5 | 1.000 | 1.000 | 1.000 | 0.896 |
-| Igbo | 5 | 1.000 | 1.000 | 1.000 | 0.844 |
-| Yoruba | 6 | 1.000 | 1.000 | 1.000 | 0.729 |
-| Hausa | 6 | 0.833 | 0.867 | 0.833 | 0.654 |
-| English (incl. ambiguous) | 7 | 0.714 | 0.693 | 0.429 | 0.546 |
-| Nigerian Pidgin (incl. indirect) | 6 | 0.667 | 0.600 | 0.667 | 0.608 |
+| Language Slice (Held-Out OOD) | n | ONNX Correct | ONNX Accuracy | ONNX Macro-F1 | Keyword Baseline Acc | Mean Confidence |
+|---|---:|---:|---:|---:|---:|---:|
+| Code-Switched | 10 | 10/10 | 1.000 | 1.000 | 1.000 | 0.928 |
+| Igbo | 16 | 16/16 | 1.000 | 1.000 | 0.812 | 0.800 |
+| Yoruba | 17 | 16/17 | 0.941 | 0.942 | 0.765 | 0.722 |
+| Hausa | 17 | 15/17 | 0.882 | 0.883 | 0.706 | 0.674 |
+| Nigerian Pidgin | 17 | 15/17 | 0.882 | 0.874 | 0.706 | 0.714 |
+| English (incl. indirect) | 23 | 19/23 | 0.826 | 0.830 | 0.478 | 0.584 |
 
 ---
 

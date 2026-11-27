@@ -34,12 +34,14 @@ function getServerSessionSecret(): string {
     return process.env.ZEROEYE_SESSION_SECRET;
   }
   if (!globalForSecret.__zeroEyeSessionSecret) {
-    globalForSecret.__zeroEyeSessionSecret = crypto
-      .createHash("sha256")
-      .update(
-        `zeroeye-hmac-v2:${process.cwd()}:${process.env.NODE_ENV || "development"}`
-      )
-      .digest("hex");
+    // Cryptographically random 256-bit ephemeral secret — never derived from guessable
+    // filesystem paths or NODE_ENV strings on hosted platforms like Vercel/Docker.
+    globalForSecret.__zeroEyeSessionSecret = crypto.randomBytes(32).toString("hex");
+    if (process.env.NODE_ENV === "production") {
+      console.warn(
+        "[ZeroEye Security] ZEROEYE_SESSION_SECRET is not set; using a CSPRNG ephemeral secret. Set ZEROEYE_SESSION_SECRET in production for session continuity across restarts."
+      );
+    }
   }
   return globalForSecret.__zeroEyeSessionSecret;
 }

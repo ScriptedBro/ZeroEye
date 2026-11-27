@@ -243,6 +243,7 @@ export interface VerificationAuditResult {
   smsAnchorMatched: boolean;
   overallStatus:
     | "CRYPTOGRAPHICALLY_VERIFIED"
+    | "DEMO_UNVERIFIED_GPS"
     | "MERKLE_ROOT_MISMATCH_PIXEL_TAMPER"
     | "ZK_GEOFENCE_PROOF_INVALID"
     | "REPLAY_NULLIFIER_REJECTED";

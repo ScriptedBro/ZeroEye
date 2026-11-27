@@ -23,20 +23,23 @@
 ---
 
 ## 3. Privacy and Data Protection (NDPA 2023 Alignment)
-- **Data Minimisation:** No raw GPS coordinates, phone numbers, email addresses, or raw PVC VINs are ever transmitted to or persisted on the server. Citizen VIN enrollment hashes the 19-character VIN locally via SHA-256 (`ZEROEYE_VIN_V1:<vin>`) and clears the input immediately.
+- **Zero Reporter Identity by Default:** Observers enroll anonymously using a locally generated, non-extractable ECDSA P-256 device keypair (`ANONYMOUS_DEVICE`). Zero voter card numbers (VINs), phone numbers, emails, or real names are collected or hashed.
+- **Unlinkable Nullifier Secret:** The Circom `Poseidon(4)` nullifier uses a 128-bit CSPRNG secret stored strictly on-device in IndexedDB—never derived from any server-known `observerId` or hardcoded constant—so the server cannot link nullifiers back to observer accounts.
 - **On-Device Redaction:** Bystander faces are auto-detected locally via UltraFace-RFB-320 ONNX and irreversibly pixelated into the exported JPEG before upload.
-- **Cryptographic Key Custody:** Observer and supervisor ECDSA P-256 private keys are generated on-device with `extractable: false` in WebCrypto and never leave the browser. Only public JWKs are registered on the server.
-- **Retention & Deletion:** Observers can delete individual local reports or execute an **Emergency Wipe Vault** clearing all IndexedDB tables (`outbox`, `keys`, `signingKeys`) and storage tokens.
+- **Honest Presence Framing:** Because browser Geolocation API coordinates are self-reported by the client OS without hardware GNSS attestation (Play Integrity / App Attest), ZeroEye's ZK circuit provides **privacy-preserving geofence filtering and per-device epoch rate-limiting**—not cryptographic proof of physical presence against a malicious rooted device. Reports submitted in Demo Mode (`DEMO_SIMULATED_GPS`) are explicitly flagged `DEMO_UNVERIFIED_GPS` and never marked `CRYPTOGRAPHICALLY_VERIFIED`.
+- **Retention & Deletion:** Observers can delete any individual local report or execute an **Emergency Wipe Vault** clearing all IndexedDB tables (`outbox`, `keys`, `signingKeys`, `secrets`) and session tokens immediately.
+- **Session & Deployment Security:** Server sessions are HMAC-SHA256 signed with `ZEROEYE_SESSION_SECRET` (falling back to a CSPRNG 256-bit per-process secret rather than guessable paths). Hosted deployments **must** override `ZEROEYE_SESSION_SECRET` and `ZEROEYE_PASSCODE_*` environment variables.
 - **Aggregation Safeguards:** The Track 5 analytics dashboard enforces a privacy suppression threshold of `k >= 5` reports per state/category bucket.
 
 ---
 
 ## 4. Known Limitations
-1. **Small Multilingual Training Corpus:** Our multilingual training split contains 110 synthetic rows across 5 languages + code-switching; performance on colloquial Nigerian Pidgin (`0.667` OOD) and unseen idioms (`ML-231`–`ML-234`) is limited and relies heavily on the `< 0.65` manual-review abstention gate.
-2. **No Automatic PVC/VIN OCR Redaction:** UltraFace-RFB-320 automatically detects faces, **not** Voter Identification Numbers on PVC cards; observers must still place manual PVC masks over voter cards.
-3. **Speech Recognition Online Dependency:** Browser `webkitSpeechRecognition` requires internet connectivity and has uneven support for Hausa/Yoruba/Igbo/Pidgin; offline observers must type notes or wait for future on-device Whisper-tiny integration.
-4. **Rooted Device GNSS Spoofing & Desktop Sensors:** Browser Geolocation API cannot cryptographically attest against OS-level GPS spoofing on rooted Android devices; desktop browsers lack physical MEMS accelerometers (explicitly flagged as `DESKTOP_FALLBACK`).
-5. **Single-Node File Storage:** The prototype uses atomic JSON file persistence (`FileBackedDurableStorageEngine`), suitable for single-instance demo deployment but requiring PostgreSQL/SQLite with row-level locking for multi-worker production scale.
+1. **Browser GPS Self-Reporting & Sybil Scope:** Without OS-level hardware attestation and an external CSO identity-issuance registry (e.g., blinded Semaphore group membership), a malicious actor on a rooted device can supply spoofed public polling-unit coordinates or spin up multiple fresh browser profiles. ZeroEye protects honest observers' location privacy and rate-limits a device per epoch, rather than solving global Sybil identity in a browser PWA.
+2. **Small Multilingual Training Corpus:** Our multilingual training split contains 110 synthetic rows across 5 languages + code-switching; real-world colloquial speech and minority Nigerian languages require community-annotated field data before deployment.
+3. **No Formal External Usability Trial Yet:** While client-side filing-time and completeness telemetry is instrumented, moderated usability testing with external consented observers (including low-literacy and PWD participants) has not yet been conducted.
+4. **No Automatic PVC/VIN OCR Redaction:** UltraFace-RFB-320 automatically detects faces, **not** Voter Identification Numbers on PVC cards; observers must still place manual privacy masks over voter cards.
+5. **Speech Recognition Online Dependency:** Browser `webkitSpeechRecognition` requires internet connectivity and has uneven support for Hausa/Yoruba/Igbo/Pidgin; offline observers type notes locally.
+6. **Single-Node File Storage:** Atomic JSON file persistence (`FileBackedDurableStorageEngine`) is suitable for single-instance demo deployment, not multi-worker production concurrency.
 
 ---
 

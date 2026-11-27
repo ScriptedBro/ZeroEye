@@ -315,35 +315,49 @@ async function runServerSecurityAndFlowChecks() {
     assert.equal(tamperedHmacRes.status, 401, "Tampered HMAC token must be rejected with 401");
     console.log("   ✅ Forged unsigned & tampered HMAC tokens rejected (401)");
 
-    // D. Observer enrollment rejecting private key (`d`) & accepting public JWK
+    // D. Anonymous-by-default enrollment (zero VIN / zero identity) + private-key rejection
     const obsKp = await generateEcdsaKeyPair();
-    const vinHash = await sha256Hex("ZEROEYE_VIN_V1:90F5B12345678901234");
     const privRejectRes = await fetch(`${BASE_URL}/api/auth/enroll`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        mode: "CITIZEN_VIN",
-        vinCommitmentHash: vinHash,
-        stayPseudonymous: true,
+        mode: "ANONYMOUS_DEVICE",
         publicKeyJwk: { ...obsKp.publicKeyJwk, d: "LEAKED_PRIVATE_SCALAR" },
       }),
     });
     assert.equal(privRejectRes.status, 400, "Private key transmission must be rejected with 400");
 
-    const enrollRes = await fetch(`${BASE_URL}/api/auth/enroll`, {
+    // Deprecated CITIZEN_VIN mode must be rejected (zero voter IDs collected)
+    const vinRejectRes = await fetch(`${BASE_URL}/api/auth/enroll`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         mode: "CITIZEN_VIN",
-        vinCommitmentHash: vinHash,
-        stayPseudonymous: true,
+        vinCommitmentHash: "a".repeat(64),
+        publicKeyJwk: obsKp.publicKeyJwk,
+      }),
+    });
+    assert.equal(vinRejectRes.status, 400, "Deprecated CITIZEN_VIN mode must be rejected");
+
+    const enrollRes = await fetch(`${BASE_URL}/api/auth/enroll`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        mode: "ANONYMOUS_DEVICE",
         publicKeyJwk: obsKp.publicKeyJwk,
       }),
     });
     assert.equal(enrollRes.status, 200);
     const { token: obsToken } = await enrollRes.json();
     assert(obsToken.startsWith("zeroeye_v2."), "Expected HMAC-signed v2 session token");
-    console.log("   ✅ Public-key-only observer enrollment & private-key rejection verified");
+    console.log("   ✅ Anonymous zero-identity enrollment, VIN removal & private-key rejection verified");
+
+    // Sample dossier endpoint for /verifier 1-click judge testing
+    const sampleRes = await fetch(`${BASE_URL}/api/sample-dossier`);
+    assert.equal(sampleRes.status, 200);
+    const { dossier: sampleDossier } = await sampleRes.json();
+    assert(sampleDossier?.id && sampleDossier?.zkLocation?.proof, "Sample dossier must be valid");
+    console.log("   ✅ GET /api/sample-dossier verified for 1-click Forensic Verifier");
 
     // Fetch authoritative PUs
     const puRes = await fetch(`${BASE_URL}/api/polling-units`);
@@ -460,6 +474,41 @@ async function runServerSecurityAndFlowChecks() {
     assert.equal(uploaded3.audit.overallStatus, "CRYPTOGRAPHICALLY_VERIFIED");
     assert.equal(uploaded3.audit.smsAnchorMatched, true);
     console.log("   ✅ Pre-registered 160-char SMS anchor matched accurately");
+
+    // H2. Demo Mode simulated GPS dossier MUST NOT be marked CRYPTOGRAPHICALLY_VERIFIED
+    const demoGpsDossier = await buildSignedDossier({
+      id: "ZE-DOD-DEMO-GPS-004",
+      pu: puLagos,
+      proofPu: puLagos,
+      obsLat: puLagos.centerLat,
+      obsLon: puLagos.centerLon,
+      epochId: "2026112703",
+      salt: "111222333444555",
+      keyPair: obsKp,
+      transcript: "Off-site demo observation test.",
+    });
+    demoGpsDossier.gpsSource = "DEMO_SIMULATED_GPS";
+    const demoRes = await fetch(`${BASE_URL}/api/dossiers`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${obsToken}`,
+      },
+      body: JSON.stringify({ dossier: demoGpsDossier }),
+    });
+    const demoBody = await demoRes.json();
+    assert.equal(demoBody.audit.overallStatus, "DEMO_UNVERIFIED_GPS", "Demo Mode GPS must not claim CRYPTOGRAPHICALLY_VERIFIED");
+    console.log("   ✅ Demo Mode GPS honestly flagged as DEMO_UNVERIFIED_GPS");
+
+    // H3. Track 5E Feedback Loop: public non-PII status lookup before & after sign-off
+    const statusBeforeRes = await fetch(
+      `${BASE_URL}/api/dossiers/status?id=${encodeURIComponent(anchoredDossier.id)}`
+    );
+    assert.equal(statusBeforeRes.status, 200);
+    const statusBefore = await statusBeforeRes.json();
+    assert.equal(statusBefore.found, true);
+    assert.equal(statusBefore.supervisorSignOffCount, 0);
+    console.log("   ✅ Track 5E anonymous receipt status lookup verified (pre-review)");
 
     // I. Dual-Supervisor ECDSA Sign-Off + Impersonation Rejection
     const sup1Kp = await generateEcdsaKeyPair();
@@ -589,7 +638,15 @@ async function runServerSecurityAndFlowChecks() {
     assert.equal(sign2Res.status, 200);
     const sign2Body = await sign2Res.json();
     assert.equal(sign2Body.dossier.hitlStatus, "PUBLISHED_TO_OBSERVATORY");
-    console.log("   ✅ Dual-supervisor ECDSA co-signing & impersonation/duplicate rejection verified");
+
+    // Verify Track 5E feedback loop reflects Published (2/2) status
+    const statusAfterRes = await fetch(
+      `${BASE_URL}/api/dossiers/status?id=${encodeURIComponent(anchoredDossier.id)}`
+    );
+    const statusAfter = await statusAfterRes.json();
+    assert.equal(statusAfter.hitlStatus, "PUBLISHED_TO_OBSERVATORY");
+    assert.equal(statusAfter.supervisorSignOffCount, 2);
+    console.log("   ✅ Dual-supervisor ECDSA co-signing & 5E Published status feedback verified");
   } finally {
     server.kill("SIGTERM");
     if (fs.existsSync(TEST_STORE_FILE)) {

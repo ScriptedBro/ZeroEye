@@ -29,10 +29,17 @@ export interface DeviceSigningKeyRecord {
   createdAtIso: string;
 }
 
+export interface DeviceSecretRecord {
+  id: string;
+  value: string;
+  createdAtIso: string;
+}
+
 class ZeroEyeOfflineDB extends Dexie {
   outbox!: Table<EncryptedOutboxRecord, string>;
   keys!: Table<DeviceKeyRecord, string>;
   signingKeys!: Table<DeviceSigningKeyRecord, string>;
+  secrets!: Table<DeviceSecretRecord, string>;
 
   constructor() {
     super("ZeroEyeEncryptedOutboxDB");
@@ -44,6 +51,12 @@ class ZeroEyeOfflineDB extends Dexie {
       outbox: "id, puCode, createdAtIso, syncStatus",
       keys: "id",
       signingKeys: "id",
+    });
+    this.version(4).stores({
+      outbox: "id, puCode, createdAtIso, syncStatus",
+      keys: "id",
+      signingKeys: "id",
+      secrets: "id",
     });
   }
 }
@@ -201,6 +214,7 @@ export async function wipeLocalDeviceVault(): Promise<void> {
         await db.outbox.clear();
         await db.keys.clear();
         await db.signingKeys.clear();
+        await db.secrets.clear();
       }
     } catch {
       // Best-effort clear even if DB is locked

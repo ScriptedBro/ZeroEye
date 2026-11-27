@@ -9,6 +9,52 @@ export interface DeviceSigningIdentity {
 }
 
 const memorySigningKeyCache = new Map<string, DeviceSigningIdentity>();
+let memoryNullifierSecret: string | null = null;
+
+/**
+ * Generates or loads a 128-bit CSPRNG device-local nullifier secret stored strictly
+ * in local device storage (IndexedDB).
+ *
+ * PRIVACY: Never derived from observerId and never uses any hardcoded repo secret,
+ * so the server CANNOT recompute or link anonymous Poseidon(4) nullifiers back to
+ * any enrolled observer account.
+ */
+export async function getOrCreateDeviceNullifierSecret(): Promise<string> {
+  if (memoryNullifierSecret) return memoryNullifierSecret;
+
+  if (typeof window !== "undefined" && "indexedDB" in window) {
+    try {
+      const db = getOfflineDb();
+      const existing = await db.secrets.get("device_zk_nullifier_secret");
+      if (existing?.value) {
+        memoryNullifierSecret = existing.value;
+        return existing.value;
+      }
+    } catch {
+      // Fall through to fresh CSPRNG generation
+    }
+  }
+
+  const randomBytes = globalThis.crypto.getRandomValues(new Uint8Array(16));
+  const secretBigInt = BigInt(`0x${bytesToHex(randomBytes)}`);
+  const secretStr = secretBigInt.toString();
+
+  if (typeof window !== "undefined" && "indexedDB" in window) {
+    try {
+      const db = getOfflineDb();
+      await db.secrets.put({
+        id: "device_zk_nullifier_secret",
+        value: secretStr,
+        createdAtIso: new Date().toISOString(),
+      });
+    } catch {
+      // Continue with in-memory secret
+    }
+  }
+
+  memoryNullifierSecret = secretStr;
+  return secretStr;
+}
 
 /**
  * Retrieves or generates a non-extractable WebCrypto ECDSA P-256 keypair stored
@@ -44,7 +90,6 @@ export async function getOrCreateDeviceSigningKey(
     }
   }
 
-  // Non-extractable private key (extractable = false) prevents private key exfiltration
   const keyPair = await subtle.generateKey(
     { name: "ECDSA", namedCurve: "P-256" },
     false,
@@ -52,7 +97,6 @@ export async function getOrCreateDeviceSigningKey(
   );
 
   const exportedPub = await subtle.exportKey("jwk", keyPair.publicKey);
-  // Strip any unexpected fields; retain strictly public ECDSA P-256 JWK fields
   const publicKeyJwk: JsonWebKey = {
     kty: "EC",
     crv: "P-256",
@@ -105,4 +149,5 @@ export async function signWithDeviceCryptoKey(
 
 export function clearSigningKeyMemoryCache(): void {
   memorySigningKeyCache.clear();
+  memoryNullifierSecret = null;
 }

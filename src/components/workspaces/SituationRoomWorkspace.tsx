@@ -198,6 +198,53 @@ export function SituationRoomWorkspace({
             {isLoggingInStaff ? "Verifying Credentials…" : "Sign In"}
           </button>
         </form>
+
+        {/* One-Click Hackathon Demo Quick-Fill (Still runs real /api/auth/login + WebCrypto ECDSA key registration) */}
+        <div className="mt-5 rounded-lg border border-[#DCE3EE] bg-[#F5F7FA] p-3.5">
+          <div className="text-xs font-semibold text-[#0F172A]">
+            Hackathon Evaluation Quick-Fill (Demo Credentials)
+          </div>
+          <p className="mt-0.5 text-xs text-[#526077]">
+            Pre-fills accredited demo staff credentials for testing the 2-of-2
+            supervisor workflow. Override passcodes via environment variables in
+            hosted deployments.
+          </p>
+          <div className="mt-2.5 grid gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setStaffCredentialId("SUP-YIAGA-104");
+                setStaffPasscode("ZeroEye-Sup1-2026!");
+                setStaffLoginError(null);
+              }}
+              className="min-h-11 rounded-md border border-[#8A99AD] bg-white px-3 py-2 text-left text-xs font-semibold text-[#0F172A] hover:bg-[#EDF1F7]"
+            >
+              Fill Supervisor 1 — Dr. Amina Bello (Yiaga Africa)
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setStaffCredentialId("SUP-SITROOM-209");
+                setStaffPasscode("ZeroEye-Sup2-2026!");
+                setStaffLoginError(null);
+              }}
+              className="min-h-11 rounded-md border border-[#8A99AD] bg-white px-3 py-2 text-left text-xs font-semibold text-[#0F172A] hover:bg-[#EDF1F7]"
+            >
+              Fill Supervisor 2 — Barr. Chidi Nwosu (CSO Situation Room)
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setStaffCredentialId("AUDITOR-EU-401");
+                setStaffPasscode("ZeroEye-Audit-2026!");
+                setStaffLoginError(null);
+              }}
+              className="min-h-11 rounded-md border border-[#8A99AD] bg-white px-3 py-2 text-left text-xs font-semibold text-[#0F172A] hover:bg-[#EDF1F7]"
+            >
+              Fill Independent Auditor — Elena Vance (Read-Only)
+            </button>
+          </div>
+        </div>
       </div>
     );
   }
@@ -552,6 +599,8 @@ export function SituationRoomWorkspace({
                       const verified =
                         d.verification?.overallStatus ===
                         "CRYPTOGRAPHICALLY_VERIFIED";
+                      const isDemoGps =
+                        d.verification?.overallStatus === "DEMO_UNVERIFIED_GPS";
                       const sev = d.edgeAiTriage?.predictedSeverity ?? 1.0;
                       return (
                         <tr
@@ -610,6 +659,8 @@ export function SituationRoomWorkspace({
                               className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold ${
                                 verified
                                   ? "border-[#6EE7B7] bg-[#ECFDF5] text-[#0F6E4B]"
+                                  : isDemoGps
+                                  ? "border-[#FCD34D] bg-[#FFFBEB] text-[#9A4B06]"
                                   : "border-[#FCA5A5] bg-[#FEF2F2] text-[#B91C1C]"
                               }`}
                             >
@@ -618,7 +669,13 @@ export function SituationRoomWorkspace({
                               ) : (
                                 <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
                               )}
-                              <span>{verified ? "Intact" : "Flagged"}</span>
+                              <span>
+                                {verified
+                                  ? "Intact"
+                                  : isDemoGps
+                                  ? "Demo GPS"
+                                  : "Flagged"}
+                              </span>
                             </span>
                           </td>
                           <td className="px-3.5 py-3 whitespace-nowrap">
