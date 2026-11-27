@@ -1,4 +1,5 @@
 import {
+  bytesToHex,
   createMerkleSealFromCapture,
   generateSmsHeartbeatAnchor,
   verifyMerkleSealIntegrity,
@@ -12,19 +13,23 @@ import {
 } from "@/lib/zk/zk-prover";
 import {
   IncidentCategory,
+  SeverityLabel,
   SMSHeartbeatAnchor,
   SupportedLanguage,
   SupervisorSignOff,
   VerificationAuditResult,
   ZeroEyeDossier,
 } from "@/types/zeroeye";
-import {
-  ACCREDITED_SUPERVISOR_KEYS,
-  getSupervisorCanonicalPayload,
-  signWithEcdsaJwk,
-  verifySupervisorSignOff,
-} from "@/lib/auth/session";
+import { getSupervisorCanonicalPayload } from "@/lib/auth/session";
 import { getDefaultStorageEngine } from "./storage-engine";
+
+function severityToLabel(severity: number): SeverityLabel {
+  if (severity >= 3.5) return "Critical";
+  if (severity >= 2.5) return "High";
+  if (severity >= 1.5) return "Moderate";
+  if (severity >= 0.5) return "Low";
+  return "Informational";
+}
 
 function createArchivalEvidenceSvgDataUrl(
   puCode: string,
@@ -59,15 +64,61 @@ function createArchivalEvidenceSvgDataUrl(
   return `data:image/svg+xml;base64,${Buffer.from(svg, "utf-8").toString("base64")}`;
 }
 
+async function generateEphemeralEcdsaKeyPair(): Promise<{
+  privateKey: CryptoKey;
+  publicKeyJwk: JsonWebKey;
+}> {
+  const subtle = globalThis.crypto.subtle;
+  const kp = await subtle.generateKey(
+    { name: "ECDSA", namedCurve: "P-256" },
+    false,
+    ["sign", "verify"]
+  );
+  const rawPub = await subtle.exportKey("jwk", kp.publicKey);
+  return {
+    privateKey: kp.privateKey,
+    publicKeyJwk: {
+      kty: "EC",
+      crv: "P-256",
+      x: rawPub.x,
+      y: rawPub.y,
+      ext: true,
+      key_ops: ["verify"],
+    },
+  };
+}
+
+async function signCanonicalWithCryptoKey(
+  privateKey: CryptoKey,
+  canonical: string
+): Promise<string> {
+  const buf = await globalThis.crypto.subtle.sign(
+    { name: "ECDSA", hash: { name: "SHA-256" } },
+    privateKey,
+    new TextEncoder().encode(canonical)
+  );
+  return `0x${bytesToHex(new Uint8Array(buf))}`;
+}
+
 export async function ensureSeededSituationRoom(): Promise<void> {
   const engine = getDefaultStorageEngine();
   const existing = await engine.listDossiers();
   if (engine.isSeeded || existing.length > 0) return;
   engine.setSeeded(true);
 
+  // Generate fresh ephemeral ECDSA P-256 keypairs at seed time (zero hardcoded private keys in repo)
+  const seedSupKeys: Record<
+    string,
+    { privateKey: CryptoKey; publicKeyJwk: JsonWebKey }
+  > = {
+    "SUP-YIAGA-104": await generateEphemeralEcdsaKeyPair(),
+    "SUP-SITROOM-209": await generateEphemeralEcdsaKeyPair(),
+  };
+
   const seedSpecs: {
     puIndex: number;
     category: IncidentCategory;
+    predictedSeverity: number;
     language: SupportedLanguage;
     transcript: string;
     translation: string;
@@ -79,6 +130,7 @@ export async function ensureSeededSituationRoom(): Promise<void> {
     {
       puIndex: 0, // Lagos PU 024
       category: "EC8A_Posted_Clean",
+      predictedSeverity: 0.3,
       language: "English",
       transcript:
         "Ballot counting concluded in full view of party agents at 15:42 UTC. Form EC8A signed, stamped, and posted at the classroom entrance.",
@@ -100,6 +152,7 @@ export async function ensureSeededSituationRoom(): Promise<void> {
     {
       puIndex: 1, // Abuja FCT PU 011
       category: "BVAS_Technical_Issue",
+      predictedSeverity: 3.1,
       language: "Nigerian Pidgin",
       transcript:
         "BVAS biometric camera take almost twelve minutes before e fit verify three elderly voters for line, presiding officer don log technical ticket.",
@@ -113,6 +166,7 @@ export async function ensureSeededSituationRoom(): Promise<void> {
     {
       puIndex: 2, // Kano PU 008
       category: "Logistics_Delay",
+      predictedSeverity: 2.0,
       language: "Hausa",
       transcript:
         "Jami'an zabe sun iso rumfar zabe mai lamba 008 a Sabon Gari da karfe tara da minti ashirin, yanzu aka fara tantance masu kada kuri'a.",
@@ -151,6 +205,9 @@ export async function ensureSeededSituationRoom(): Promise<void> {
         : spec.puIndex === 1
         ? "obs-fct-011"
         : "obs-kano-008";
+
+    const obsKeyPair = await generateEphemeralEcdsaKeyPair();
+    engine.registerObserverPublicKey(observerId, obsKeyPair.publicKeyJwk);
 
     const epochId = Math.floor(capturedAtMs / (1000 * 300)).toString();
     const salt = await deriveDeterministicSalt(observerId, epochId);
@@ -198,7 +255,7 @@ export async function ensureSeededSituationRoom(): Promise<void> {
       imuSamples,
       capturedAtMs,
       observerId,
-      undefined,
+      obsKeyPair,
       {
         voiceTranscript: spec.transcript,
         pollingUnitBounds: pu,
@@ -213,11 +270,41 @@ export async function ensureSeededSituationRoom(): Promise<void> {
       spec.category,
       capturedAtIso
     );
+    // Register SMS anchor BEFORE auditing so smsAnchorMatched genuinely matches
     registerSmsAnchor(smsAnchor);
 
+    const actualDossierId = `ZE-${pu.code.replace(/\//g, "-")}-${String(
+      capturedAtMs
+    ).slice(-4)}`;
+
+    // Cryptographically sign seeded supervisor sign-offs using the ACTUAL dossier.id
+    const seedSignOffs: SupervisorSignOff[] = [];
+    for (const s of spec.signOffs) {
+      const supKp = seedSupKeys[s.supervisorId];
+      if (supKp) {
+        const canonical = getSupervisorCanonicalPayload(
+          actualDossierId,
+          merkleSeal.merkleRoot,
+          s.supervisorId,
+          s.signedAtIso
+        );
+        const signatureHex = await signCanonicalWithCryptoKey(
+          supKp.privateKey,
+          canonical
+        );
+        seedSignOffs.push({
+          ...s,
+          publicKeyJwk: supKp.publicKeyJwk,
+          signatureHex,
+          canonicalPayload: canonical,
+        });
+      }
+    }
+
     const dossier: ZeroEyeDossier = {
-      id: `ZE-${pu.code.replace(/\//g, "-")}-${String(capturedAtMs).slice(-4)}`,
+      id: actualDossierId,
       pollingUnit: pu,
+      gpsSource: "DEMO_SIMULATED_GPS",
       merkleSeal,
       zkLocation,
       sensorLiveness: {
@@ -227,11 +314,14 @@ export async function ensureSeededSituationRoom(): Promise<void> {
         moireFftPeakRatio: 0.072,
         isLiveHumanHand: true,
         screenRecaptureSuspected: false,
+        telemetrySource: "HARDWARE_MEMS",
       },
       edgeAiTriage: {
         incident_category: spec.category,
         observational_label: spec.observationalLabel,
-        confidence: 0.94,
+        confidence: 0.91,
+        predictedSeverity: spec.predictedSeverity,
+        severityLabel: severityToLabel(spec.predictedSeverity),
         lowConfidenceFallback: false,
         estimated_crowd_density: "Medium",
         ec8a_form_detected: spec.category === "EC8A_Posted_Clean",
@@ -242,42 +332,30 @@ export async function ensureSeededSituationRoom(): Promise<void> {
         pii_redaction: {
           facesBlurred: 1,
           pvcVinsRedacted: 1,
-          redactionTimeMs: 6.4,
+          redactionTimeMs: 14.2,
+          detectionBackend: "ONNX_UltraFace_RFB320",
         },
-        executionTier: "WebGPU_Edge_Local",
+        executionTier: "ONNX_WASM",
         deviceMemoryGb: 8,
+        opticalCategory: spec.category,
+        opticalConfidence: 0.91,
+        voiceTranscript: spec.transcript,
+        detectedLanguage: spec.language,
+        englishTranslation: spec.translation,
+        requiresManualReview: false,
+        modelMetrics: {
+          inferenceTimeMs: 4.8,
+          memoryGated: false,
+          modelName: "zeroeye-track5-triage-onnx",
+          usedOnnxRuntime: true,
+        },
       },
       smsAnchor,
       hitlStatus: "PENDING_SUPERVISOR_REVIEW",
-      supervisorSignOffs: [],
+      supervisorSignOffs: seedSignOffs,
       syncStatus: "SYNCED_SITUATION_ROOM",
     };
 
-    // Pre-populate cryptographic supervisor sign-offs for seed dossiers
-    const seedSignOffs: SupervisorSignOff[] = [];
-    const dossierId = `dossier-${pu.code.toLowerCase().replace(/[^a-z0-9]/g, "-")}-001`;
-    for (const s of spec.signOffs) {
-      const keys = ACCREDITED_SUPERVISOR_KEYS[s.supervisorId];
-      if (keys) {
-        const canonical = getSupervisorCanonicalPayload(
-          dossierId,
-          merkleSeal.merkleRoot,
-          s.supervisorId,
-          s.signedAtIso
-        );
-        const signatureHex = await signWithEcdsaJwk(keys.priv, canonical);
-        seedSignOffs.push({
-          ...s,
-          publicKeyJwk: keys.pub,
-          signatureHex,
-          canonicalPayload: canonical,
-        });
-      } else {
-        seedSignOffs.push(s);
-      }
-    }
-
-    dossier.supervisorSignOffs = seedSignOffs;
     await auditAndStoreDossier(dossier, {
       allowPreExistingSignOffs: true,
       allowOverwrite: true,
@@ -312,7 +390,6 @@ export async function auditAndStoreDossier(
 }> {
   const engine = getDefaultStorageEngine();
 
-  // Dossier ID Collision Protection: Prevent arbitrary record overwrite
   if (!options?.allowOverwrite && (await engine.hasDossier(dossier.id))) {
     const err = new Error(
       `Conflict: Dossier ${dossier.id} already exists in durable storage.`
@@ -321,10 +398,20 @@ export async function auditAndStoreDossier(
     throw err;
   }
 
-  const zkCheck = await verifyZkLocationProof(dossier.zkLocation);
+  // 1. Strict Groth16 + Authoritative Polling Unit Bounds verification
+  const zkCheck = await verifyZkLocationProof(
+    dossier.zkLocation,
+    dossier.pollingUnit
+  );
+
+  // 2. Merkle root + Registered Accredited Observer ECDSA P-256 verification
   const merkleCheck = await verifyMerkleSealIntegrity(dossier.merkleSeal, {
     requireAccreditedKey: true,
+    checkAccreditedKeyFn: (pubKey) =>
+      engine.isRegisteredObserverPublicKey(pubKey),
   });
+
+  // 3. Leaf preimages + artifact SHA-256 binding
   const leafPreimageCheck = await verifyDossierLeafPreimages(dossier);
   const pixelTamperDetected =
     !merkleCheck.merkleRootValid || !leafPreimageCheck.valid;
@@ -351,15 +438,14 @@ export async function auditAndStoreDossier(
     await engine.recordNullifier(nullifier, epochId, baseId);
   }
 
+  // Honest SMS anchor verification: only true if an anchor with matching root prefix
+  // was genuinely registered before dossier submission (never blindly trusted from payload)
   const rootPrefix = dossier.merkleSeal.merkleRoot.slice(0, 18).toLowerCase();
   const existingAnchor = await engine.getSmsAnchor(rootPrefix);
-  const smsAnchorMatched =
-    Boolean(existingAnchor) ||
-    Boolean(dossier.smsAnchor?.smsPayload160?.startsWith("ZE:"));
-
-  if (dossier.smsAnchor) {
-    await engine.storeSmsAnchor(dossier.smsAnchor);
-  }
+  const smsAnchorMatched = Boolean(
+    existingAnchor &&
+      existingAnchor.merkleRootPrefix.toLowerCase() === rootPrefix
+  );
 
   let overallStatus: VerificationAuditResult["overallStatus"] =
     "CRYPTOGRAPHICALLY_VERIFIED";
@@ -367,18 +453,20 @@ export async function auditAndStoreDossier(
 
   if (pixelTamperDetected || !merkleCheck.ecdsaSignatureValid) {
     overallStatus = "MERKLE_ROOT_MISMATCH_PIXEL_TAMPER";
-    failureReason =
-      leafPreimageCheck.failureReason ||
-      `Recomputed leaf Merkle Root (${merkleCheck.recomputedRoot.slice(
-        0,
-        14
-      )}…) does not match the ECDSA-signed capture root (${dossier.merkleSeal.merkleRoot.slice(
-        0,
-        14
-      )}…). Post-capture modification detected.`;
+    failureReason = !merkleCheck.isAccreditedObserver
+      ? "Observer ECDSA P-256 public key is not registered as an enrolled observer."
+      : leafPreimageCheck.failureReason ||
+        `Recomputed leaf Merkle Root (${merkleCheck.recomputedRoot.slice(
+          0,
+          14
+        )}…) does not match the ECDSA-signed capture root (${dossier.merkleSeal.merkleRoot.slice(
+          0,
+          14
+        )}…). Post-capture modification detected.`;
   } else if (!zkCheck.valid) {
     overallStatus = "ZK_GEOFENCE_PROOF_INVALID";
     failureReason =
+      zkCheck.reason ||
       "Groth16 verification failed: witness did not satisfy Polling Unit bounding box constraints.";
   } else if (nullifierDuplicateDetected) {
     overallStatus = "REPLAY_NULLIFIER_REJECTED";
@@ -389,6 +477,7 @@ export async function auditAndStoreDossier(
   const audit: VerificationAuditResult = {
     verifiedAtIso: new Date().toISOString(),
     zkProofValid: zkCheck.valid,
+    zkPollingUnitBound: zkCheck.pollingUnitBound,
     zkVerifyTimeMs: zkCheck.verifyTimeMs,
     merkleRootValid: merkleCheck.merkleRootValid,
     ecdsaSignatureValid: merkleCheck.ecdsaSignatureValid,
@@ -399,12 +488,10 @@ export async function auditAndStoreDossier(
     failureReason,
     leafPreimagesValid: leafPreimageCheck.valid,
     transcriptBound: leafPreimageCheck.leafChecks?.["transcriptBinding"] ?? true,
-    redactedArtifactBound: leafPreimageCheck.leafChecks?.["redactedArtifactBinding"] ?? true,
+    redactedArtifactBound:
+      leafPreimageCheck.leafChecks?.["redactedArtifactBinding"] ?? true,
   };
 
-  // Dossier Injection Bypass Elimination:
-  // Unless explicitly allowed (e.g. system seed data), client submissions cannot
-  // pre-populate supervisor sign-offs or jump directly to PUBLISHED_TO_OBSERVATORY.
   const allowPre = options?.allowPreExistingSignOffs === true;
   const enforcedSignOffs = allowPre
     ? Array.isArray(dossier.supervisorSignOffs)
@@ -435,15 +522,33 @@ export async function auditAndStoreDossier(
   return { dossier: updatedDossier, audit };
 }
 
+/**
+ * Lists Situation Room dossiers sorted by Track 5 AI triage priority:
+ * 1) Unpublished dossiers needing manual review or high severity (0-4) first
+ * 2) Higher predicted severity first
+ * 3) Most recent capture timestamp
+ */
 export async function listSituationRoomDossiers(): Promise<ZeroEyeDossier[]> {
   await ensureSeededSituationRoom();
   const engine = getDefaultStorageEngine();
   const dossiers = await engine.listDossiers();
-  return dossiers.sort((a, b) =>
-    (b.merkleSeal?.capturedAtIso || "").localeCompare(
+  return dossiers.sort((a, b) => {
+    const aUnpublished = (a.supervisorSignOffs?.length ?? 0) < 2 ? 1 : 0;
+    const bUnpublished = (b.supervisorSignOffs?.length ?? 0) < 2 ? 1 : 0;
+    if (aUnpublished !== bUnpublished) return bUnpublished - aUnpublished;
+
+    const aReview = a.edgeAiTriage?.requiresManualReview ? 1 : 0;
+    const bReview = b.edgeAiTriage?.requiresManualReview ? 1 : 0;
+    if (aReview !== bReview) return bReview - aReview;
+
+    const aSev = a.edgeAiTriage?.predictedSeverity ?? 1;
+    const bSev = b.edgeAiTriage?.predictedSeverity ?? 1;
+    if (aSev !== bSev) return bSev - aSev;
+
+    return (b.merkleSeal?.capturedAtIso || "").localeCompare(
       a.merkleSeal?.capturedAtIso || ""
-    )
-  );
+    );
+  });
 }
 
 export async function addSupervisorSignOff(
@@ -461,7 +566,5 @@ export async function addSupervisorSignOff(
     );
   }
 
-  // addSupervisorSignOff in storage-engine handles distinct supervisor validation,
-  // ECDSA P-256 signature verification, and atomic persistence.
   return await engine.addSupervisorSignOff(dossierId, signOff);
 }

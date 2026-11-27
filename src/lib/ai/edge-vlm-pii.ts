@@ -5,6 +5,7 @@ import {
   EdgeAiTriageResult,
   EdgeVLMAnalysis,
   IncidentCategory,
+  SeverityLabel,
   SupportedLanguage,
 } from "@/types/zeroeye";
 import {
@@ -12,9 +13,33 @@ import {
   detectLanguage,
   translateToEnglish,
 } from "@/lib/ai/multilingual-nlp";
+import { detectFacesWithUltraFaceOnnx } from "@/lib/ai/face-detector-onnx";
+import triageVocabJson from "@/lib/ai/triage-vocab.json";
 import type * as OrtType from "onnxruntime-web";
 
 export type { EdgeAiTriageResult };
+
+interface TriageVocabArtifact {
+  modelName: string;
+  version: string;
+  categories: IncidentCategory[];
+  confidenceThreshold: number;
+  featureDim: number;
+  wordDim: number;
+  charDim: number;
+  wordVocab: Record<string, number>;
+  wordIdf: number[];
+  charVocab: Record<string, number>;
+  charIdf: number[];
+}
+
+const TRIAGE_VOCAB = triageVocabJson as unknown as TriageVocabArtifact;
+
+export const CONFIDENCE_ABSTENTION_THRESHOLD =
+  TRIAGE_VOCAB.confidenceThreshold ?? 0.65;
+
+export const CLASSIFICATION_CATEGORIES: IncidentCategory[] =
+  TRIAGE_VOCAB.categories as IncidentCategory[];
 
 export interface RedactionBox {
   id: string;
@@ -28,8 +53,14 @@ export interface RedactionBox {
 export function normalizeRedactionBox(box: RedactionBox): RedactionBox {
   const x = Math.max(0, Math.min(1, Number.isFinite(box.x) ? box.x : 0));
   const y = Math.max(0, Math.min(1, Number.isFinite(box.y) ? box.y : 0));
-  const w = Math.max(0.01, Math.min(1 - x, Number.isFinite(box.w) ? box.w : 0.1));
-  const h = Math.max(0.01, Math.min(1 - y, Number.isFinite(box.h) ? box.h : 0.1));
+  const w = Math.max(
+    0.01,
+    Math.min(1 - x, Number.isFinite(box.w) ? box.w : 0.1)
+  );
+  const h = Math.max(
+    0.01,
+    Math.min(1 - y, Number.isFinite(box.h) ? box.h : 0.1)
+  );
   return { ...box, x, y, w, h };
 }
 
@@ -41,6 +72,7 @@ export interface OpticalFrameCapture {
   facesBlurred: number;
   pvcVinsRedacted: number;
   redactionTimeMs: number;
+  detectionBackend: "ONNX_UltraFace_RFB320" | "Manual_Only";
   opticalMetrics: {
     meanLuminance: number;
     edgeDensity: number;
@@ -48,12 +80,12 @@ export interface OpticalFrameCapture {
   };
 }
 
-interface NativeDetectedFace {
-  boundingBox: DOMRectReadOnly;
-}
-
-interface NativeFaceDetector {
-  detect(image: HTMLCanvasElement | HTMLVideoElement | ImageBitmap): Promise<NativeDetectedFace[]>;
+export function severityToLabel(severity: number): SeverityLabel {
+  if (severity >= 3.5) return "Critical";
+  if (severity >= 2.5) return "High";
+  if (severity >= 1.5) return "Moderate";
+  if (severity >= 0.5) return "Low";
+  return "Informational";
 }
 
 export async function captureAndProcessOpticalFrame(
@@ -83,7 +115,9 @@ export async function captureAndProcessOpticalFrame(
 
   const ctx = workCanvas.getContext("2d", { willReadFrequently: true });
   if (!ctx) {
-    throw new Error("Unable to acquire 2D rendering context for frame capture.");
+    throw new Error(
+      "Unable to acquire 2D rendering context for frame capture."
+    );
   }
 
   ctx.drawImage(source, 0, 0, targetWidth, targetHeight);
@@ -92,38 +126,41 @@ export async function captureAndProcessOpticalFrame(
   const rawImageData = ctx.getImageData(0, 0, targetWidth, targetHeight);
   const rawRgbaBytes = new Uint8Array(rawImageData.data.buffer.slice(0));
 
-  // 2. Compute real optical luminance and Sobel-approximated edge density from pixel buffer
+  // 2. Compute optical exposure & gradient quality metrics from pixel buffer
   const opticalMetrics = computeOpticalFrameMetrics(
     rawImageData.data,
     targetWidth,
     targetHeight
   );
 
-  // 3. Detect faces via Shape Detection API (FaceDetector) if supported by browser
+  // 3. Run real offline ONNX neural face detector (UltraFace-RFB-320) unless RAM-gated (< 2GB)
   const detectedBoxes: RedactionBox[] = [...manualRedactionBoxes];
-  if (typeof window !== "undefined" && "FaceDetector" in window) {
-    try {
-      const FaceDetectorCtor = (
-        window as unknown as { FaceDetector: new () => NativeFaceDetector }
-      ).FaceDetector;
-      const detector = new FaceDetectorCtor();
-      const faces = await detector.detect(workCanvas);
-      faces.forEach((f, idx) => {
+  const gating = evaluateDeviceCapabilityGating();
+  let detectionBackend: "ONNX_UltraFace_RFB320" | "Manual_Only" = "Manual_Only";
+
+  if (!gating.memoryGated) {
+    const faceRes = await detectFacesWithUltraFaceOnnx(
+      rawImageData.data,
+      targetWidth,
+      targetHeight,
+      { preferWebGpu: gating.allowedTier === "ONNX_WebGPU" }
+    );
+    if (faceRes.usedOnnx) {
+      detectionBackend = "ONNX_UltraFace_RFB320";
+      for (const f of faceRes.boxes) {
         detectedBoxes.push({
-          id: `auto-face-${idx}`,
-          x: Math.max(0, f.boundingBox.x / targetWidth),
-          y: Math.max(0, f.boundingBox.y / targetHeight),
-          w: Math.min(1, f.boundingBox.width / targetWidth),
-          h: Math.min(1, f.boundingBox.height / targetHeight),
+          id: f.id,
+          x: f.x,
+          y: f.y,
+          w: f.w,
+          h: f.h,
           kind: "face",
         });
-      });
-    } catch {
-      // Fallback to manual / optical boxes
+      }
     }
   }
 
-  // 4. Apply irreversible block pixelation over all detected/selected PII regions
+  // 4. Apply irreversible block pixelation over all auto-detected and manual PII regions
   let facesBlurred = 0;
   let pvcVinsRedacted = 0;
 
@@ -155,6 +192,7 @@ export async function captureAndProcessOpticalFrame(
     facesBlurred,
     pvcVinsRedacted,
     redactionTimeMs,
+    detectionBackend,
     opticalMetrics,
   };
 }
@@ -171,7 +209,7 @@ function computeOpticalFrameMetrics(
   let sumLum = 0;
   let edgePixels = 0;
   let highLuminancePixels = 0;
-  const step = 4; // Subsample 1 in 4 pixels for sub-millisecond performance
+  const step = 4;
   let count = 0;
 
   for (let y = 1; y < height - 1; y += step) {
@@ -202,6 +240,7 @@ function computeOpticalFrameMetrics(
   const meanLuminance = count > 0 ? Number((sumLum / count).toFixed(1)) : 120;
   const edgeDensity = count > 0 ? Number((edgePixels / count).toFixed(3)) : 0.12;
   const highLumRatio = count > 0 ? highLuminancePixels / count : 0;
+  // Optical heuristic indicator only — never a substitute for human Form EC8A verification
   const documentRectDetected = highLumRatio > 0.15 && edgeDensity > 0.08;
 
   return {
@@ -245,7 +284,7 @@ function pixelateRegion(
 }
 
 export interface DeviceGatingResult {
-  allowedTier: "ONNX_Web" | "Transformers_JS" | "Manual_Review_Fallback";
+  allowedTier: EdgeAiExecutionTier;
   memoryGated: boolean;
   requiresManualReview: boolean;
   reason: string;
@@ -254,7 +293,7 @@ export interface DeviceGatingResult {
 /**
  * Evaluates device hardware capabilities for Edge AI execution.
  * Constrained devices (< 2.0GB RAM) or environments lacking WASM execution
- * are strictly gated to Manual_Review_Fallback to prevent tab crashes.
+ * are strictly gated to Manual_Review_Fallback to prevent tab eviction.
  */
 export function evaluateDeviceCapabilityGating(
   overrideMemoryGb?: number,
@@ -264,14 +303,17 @@ export function evaluateDeviceCapabilityGating(
   if (typeof overrideMemoryGb === "number" && Number.isFinite(overrideMemoryGb)) {
     deviceMemoryGb = overrideMemoryGb;
   } else if (typeof navigator !== "undefined" && "deviceMemory" in navigator) {
-    const mem = Number((navigator as Navigator & { deviceMemory?: number }).deviceMemory);
+    const mem = Number(
+      (navigator as Navigator & { deviceMemory?: number }).deviceMemory
+    );
     deviceMemoryGb = Number.isFinite(mem) && mem > 0 ? mem : 4.0;
   } else {
     deviceMemoryGb = 4.0;
   }
 
   const hasWasm =
-    typeof WebAssembly === "object" && typeof WebAssembly.instantiate === "function";
+    typeof WebAssembly === "object" &&
+    typeof WebAssembly.instantiate === "function";
   const hasWebGpu =
     hasWebGpuOverride ??
     (typeof navigator !== "undefined" &&
@@ -283,16 +325,197 @@ export function evaluateDeviceCapabilityGating(
       allowedTier: "Manual_Review_Fallback",
       memoryGated: true,
       requiresManualReview: true,
-      reason: "Device RAM < 2GB: Edge AI models disabled to prevent tab crash",
+      reason: "Device RAM < 2GB: ONNX models disabled to prevent tab crash",
     };
   }
 
   return {
-    allowedTier: hasWebGpu ? "ONNX_Web" : "Transformers_JS",
+    allowedTier: hasWebGpu ? "ONNX_WebGPU" : "ONNX_WASM",
     memoryGated: false,
     requiresManualReview: false,
-    reason: "Device resources sufficient for client-side Edge AI inference",
+    reason: "Device resources sufficient for client-side ONNX Runtime Web inference",
   };
+}
+
+// =========================================================================
+// Exact TF-IDF Feature Vectorizer (Parity with ml/train_triage_model.py)
+// =========================================================================
+
+export function normalizeTextForTriage(text: string): string {
+  return String(text || "")
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/\bl\d+-w\d+\b/g, " ")
+    .replace(/[^a-z0-9'\s-]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export function vectorizeTextForOnnx(text: string): {
+  vector: Float32Array;
+  matchedTermsCount: number;
+} {
+  const norm = normalizeTextForTriage(text);
+  const { wordDim, featureDim, wordVocab, wordIdf, charVocab, charIdf } =
+    TRIAGE_VOCAB;
+  const vector = new Float32Array(featureDim);
+  if (!norm) {
+    return { vector, matchedTermsCount: 0 };
+  }
+
+  // 1. Word (1,2)-grams
+  const tokens = norm.match(/[a-z0-9']{2,}/g) ?? [];
+  const wordCounts = new Map<number, number>();
+  for (let i = 0; i < tokens.length; i++) {
+    const uIdx = wordVocab[tokens[i]];
+    if (uIdx !== undefined) {
+      wordCounts.set(uIdx, (wordCounts.get(uIdx) ?? 0) + 1);
+    }
+    if (i + 1 < tokens.length) {
+      const bi = `${tokens[i]} ${tokens[i + 1]}`;
+      const bIdx = wordVocab[bi];
+      if (bIdx !== undefined) {
+        wordCounts.set(bIdx, (wordCounts.get(bIdx) ?? 0) + 1);
+      }
+    }
+  }
+
+  // 2. Char_wb (3,5)-grams (word-boundary padded)
+  const charCounts = new Map<number, number>();
+  const words = norm.split(/\s+/).filter(Boolean);
+  for (const w of words) {
+    const padded = ` ${w} `;
+    for (let n = 3; n <= 5; n++) {
+      if (padded.length < n) continue;
+      for (let i = 0; i <= padded.length - n; i++) {
+        const gram = padded.slice(i, i + n);
+        const cIdx = charVocab[gram];
+        if (cIdx !== undefined) {
+          charCounts.set(cIdx, (charCounts.get(cIdx) ?? 0) + 1);
+        }
+      }
+    }
+  }
+
+  let sqNorm = 0;
+  let matchedTermsCount = 0;
+
+  wordCounts.forEach((tf, idx) => {
+    const val = (1 + Math.log(tf)) * wordIdf[idx];
+    vector[idx] = val;
+    sqNorm += val * val;
+    matchedTermsCount++;
+  });
+
+  charCounts.forEach((tf, idx) => {
+    const val = (1 + Math.log(tf)) * charIdf[idx];
+    vector[wordDim + idx] = val;
+    sqNorm += val * val;
+    matchedTermsCount++;
+  });
+
+  if (sqNorm > 0) {
+    const invNorm = 1 / Math.sqrt(sqNorm);
+    const textDim = featureDim - 3;
+    for (let i = 0; i < textDim; i++) {
+      vector[i] *= invNorm;
+    }
+  }
+
+  return { vector, matchedTermsCount };
+}
+
+let cachedOnnxSession: OrtType.InferenceSession | null = null;
+let ortModule: typeof OrtType | null = null;
+
+async function getOrInitOnnxSession(
+  hasWebGpu: boolean
+): Promise<OrtType.InferenceSession | null> {
+  if (cachedOnnxSession) return cachedOnnxSession;
+  try {
+    if (!ortModule) {
+      ortModule = await import("onnxruntime-web");
+    }
+    if (!ortModule?.InferenceSession) return null;
+
+    const modelSource: string | Uint8Array =
+      typeof window !== "undefined"
+        ? "/models/zeroeye-classifier.onnx"
+        : await (async () => {
+            const fs = await import("fs");
+            const path = await import("path");
+            const modelPath = path.join(
+              process.cwd(),
+              "public",
+              "models",
+              "zeroeye-classifier.onnx"
+            );
+            return new Uint8Array(fs.readFileSync(modelPath));
+          })();
+
+    const sessionOptions: OrtType.InferenceSession.SessionOptions = {
+      executionProviders: hasWebGpu ? ["webgpu", "wasm"] : ["wasm"],
+    };
+    cachedOnnxSession = await ortModule.InferenceSession.create(
+      modelSource as never,
+      sessionOptions
+    );
+    return cachedOnnxSession;
+  } catch (err) {
+    console.warn("ONNX triage session creation failed:", err);
+    return null;
+  }
+}
+
+async function runTrainedOnnxTriageInference(
+  text: string,
+  hasWebGpu: boolean
+): Promise<{
+  predictedCategory: IncidentCategory;
+  confidence: number;
+  predictedSeverity: number;
+  usedOnnx: boolean;
+  matchedTermsCount: number;
+} | null> {
+  const session = await getOrInitOnnxSession(hasWebGpu);
+  if (!session || !ortModule) return null;
+
+  const { vector, matchedTermsCount } = vectorizeTextForOnnx(text);
+  if (matchedTermsCount === 0) {
+    return null;
+  }
+
+  try {
+    const inputTensor = new ortModule.Tensor("float32", vector, [
+      1,
+      TRIAGE_VOCAB.featureDim,
+    ]);
+    const results = await session.run({ features: inputTensor });
+    const probs = Array.from(results.probabilities.data as Float32Array);
+    const sevArr = results.severity?.data as Float32Array | undefined;
+    const rawSeverity = sevArr && sevArr.length > 0 ? sevArr[0] : 1.5;
+
+    let topProb = 0;
+    let topIdx = 0;
+    probs.forEach((p, idx) => {
+      if (p > topProb) {
+        topProb = p;
+        topIdx = idx;
+      }
+    });
+
+    return {
+      predictedCategory: CLASSIFICATION_CATEGORIES[topIdx],
+      confidence: Number(Math.max(0, Math.min(1, topProb)).toFixed(3)),
+      predictedSeverity: Number(Math.max(0, Math.min(4, rawSeverity)).toFixed(2)),
+      usedOnnx: true,
+      matchedTermsCount,
+    };
+  } catch (err) {
+    console.warn("ONNX triage inference run error:", err);
+    return null;
+  }
 }
 
 export interface OpticalAndSpeechTriageParams {
@@ -307,186 +530,30 @@ export interface OpticalAndSpeechTriageParams {
   facesBlurred?: number;
   pvcVinsRedacted?: number;
   redactionTimeMs?: number;
+  detectionBackend?: "ONNX_UltraFace_RFB320" | "Manual_Only";
   deviceMemoryOverride?: number;
   hasWebGpuOverride?: boolean;
   simulateTimeout?: boolean;
 }
 
-/**
- * Canonical Electoral Act incident categories mapped by the ZeroEye ONNX classifier.
- */
-export const CLASSIFICATION_CATEGORIES: IncidentCategory[] = [
-  "EC8A_Posted_Clean",
-  "Logistics_Delay",
-  "BVAS_Technical_Issue",
-  "Crowd_Disruption",
-  "Accessibility_Barrier",
-];
-
-/**
- * Serialized ONNX Model (IR v8, Opset 14, 437 bytes).
- * Operator graph: input[1, 8] -> MatMul(W[8, 5]) -> Add(B[5]) -> Softmax(axis=1) -> probabilities[1, 5]
- * Categories: [EC8A_Posted_Clean, Logistics_Delay, BVAS_Technical_Issue, Crowd_Disruption, Accessibility_Barrier]
- */
-export const ZEROEYE_ONNX_MODEL_BASE64 =
-  "CAgSB1plcm9FeWUaAzEuMDqeAwoiCgVpbnB1dAoBVxIGbW1fb3V0GgZtYXRtdWwiBk1hdE11bAod" +
-  "CgZtbV9vdXQKAUISBmxvZ2l0cxoDYWRkIgNBZGQKNgoGbG9naXRzEg1wcm9iYWJpbGl0aWVzGgdz" +
-  "b2Z0bWF4IgdTb2Z0bWF4KgsKBGF4aXMYAaABAhIYWmVyb0V5ZS1DbGFzc2lmaWVyLUdyYXBoKqwB" +
-  "CgIIBRABIqABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAC/AAAAAAAAAAAAAABAAAAAAAAAIEAAAAAAAAAA" +
-  "AAAAgL8AAAAAMzMzQAAAAAAAAAAAAAAAAAAAAAAAAAAAMzMzQAAAAAAAAAAAAAAAAAAAAAAAAAAAMzMz" +
-  "QAAAAAAAAAAAAAAAAAAAAAAAAAAAMzMzQAAAAAAAAAAAAAAAAAAAAAAAAAAAMzMzQEIBVyoeCgEFEAEi" +
-  "FM3MTD7NzEw+zcxMPs3MTD7NzEw+QgFCWhcKBWlucHV0Eg4KDAgBEggKAggBCgIICGIfCg1wcm9i" +
-  "YWJpbGl0aWVzEg4KDAgBEggKAggBCgIIBUICEA4=";
-
-let cachedOnnxSession: OrtType.InferenceSession | null = null;
-let ortModule: typeof OrtType | null = null;
-
-async function getOrInitOnnxSession(hasWebGpu: boolean): Promise<OrtType.InferenceSession | null> {
-  if (cachedOnnxSession) return cachedOnnxSession;
-  try {
-    if (!ortModule) {
-      try {
-        ortModule = await import("onnxruntime-web");
-      } catch {
-        if (typeof window === "undefined" && typeof process !== "undefined") {
-          try {
-            const req =
-              (globalThis as Record<string, any>)["__non_webpack_require__"] ||
-              (globalThis as Record<string, any>)["require"] ||
-              eval("require");
-            ortModule = req("onnxruntime-web");
-          } catch {
-            // Fallback handled below
-          }
-        }
-      }
-    }
-    if (!ortModule || !ortModule.InferenceSession) {
-      return null;
-    }
-    let bytes: Uint8Array;
-    if (typeof Buffer !== "undefined") {
-      bytes = new Uint8Array(Buffer.from(ZEROEYE_ONNX_MODEL_BASE64, "base64"));
-    } else {
-      const binaryString = atob(ZEROEYE_ONNX_MODEL_BASE64);
-      bytes = new Uint8Array(binaryString.length);
-      for (let i = 0; i < binaryString.length; i++) {
-        bytes[i] = binaryString.charCodeAt(i);
-      }
-    }
-    const sessionOptions: OrtType.InferenceSession.SessionOptions = {
-      executionProviders: hasWebGpu ? ["webgpu", "wasm"] : ["wasm"],
-    };
-    cachedOnnxSession = await ortModule.InferenceSession.create(bytes, sessionOptions);
-    return cachedOnnxSession;
-  } catch (err) {
-    console.warn("ONNX InferenceSession creation error:", err);
-    return null;
+function defaultSeverityForCategory(cat: IncidentCategory): number {
+  switch (cat) {
+    case "Crowd_Disruption":
+      return 3.4;
+    case "BVAS_Technical_Issue":
+      return 3.0;
+    case "Accessibility_Barrier":
+      return 2.6;
+    case "Logistics_Delay":
+      return 2.0;
+    case "EC8A_Posted_Clean":
+    default:
+      return 0.4;
   }
-}
-
-async function runOnnxTriageInference(
-  metrics: { meanLuminance: number; edgeDensity: number; documentRectDetected: boolean },
-  textAnalysis: { category: IncidentCategory; confidence: number; matchedKeywords: string[] },
-  hasWebGpu: boolean
-): Promise<{ predictedCategory: IncidentCategory; opticalConfidence: number; usedOnnx: boolean }> {
-  const session = await getOrInitOnnxSession(hasWebGpu);
-  if (!session || !ortModule) {
-    return runDirectSoftmaxInference(metrics, textAnalysis);
-  }
-
-  const lumNorm = Math.max(0, Math.min(1, metrics.meanLuminance / 255.0));
-  const edgeNorm = Math.max(0, Math.min(1, metrics.edgeDensity));
-  const docRect = metrics.documentRectDetected ? 1.0 : 0.0;
-  const kwConf = textAnalysis.matchedKeywords.length > 0 ? textAnalysis.confidence : 0.0;
-
-  const features = new Float32Array([
-    lumNorm,
-    edgeNorm,
-    docRect,
-    textAnalysis.category === "EC8A_Posted_Clean" ? kwConf : 0.0,
-    textAnalysis.category === "Logistics_Delay" ? kwConf : 0.0,
-    textAnalysis.category === "BVAS_Technical_Issue" ? kwConf : 0.0,
-    textAnalysis.category === "Crowd_Disruption" ? kwConf : 0.0,
-    textAnalysis.category === "Accessibility_Barrier" ? kwConf : 0.0,
-  ]);
-
-  try {
-    const inputTensor = new ortModule.Tensor("float32", features, [1, 8]);
-    const results = await session.run({ input: inputTensor });
-    const probs = Array.from(results.probabilities.data as Float32Array);
-
-    let topProb = 0;
-    let topIdx = 0;
-    probs.forEach((p, idx) => {
-      if (p > topProb) {
-        topProb = p;
-        topIdx = idx;
-      }
-    });
-
-    return {
-      predictedCategory: CLASSIFICATION_CATEGORIES[topIdx],
-      opticalConfidence: Number(Math.max(0.0, Math.min(1.0, topProb)).toFixed(2)),
-      usedOnnx: true,
-    };
-  } catch (err) {
-    console.warn("ONNX session run error:", err);
-    return runDirectSoftmaxInference(metrics, textAnalysis);
-  }
-}
-
-function runDirectSoftmaxInference(
-  metrics: { meanLuminance: number; edgeDensity: number; documentRectDetected: boolean },
-  textAnalysis: { category: IncidentCategory; confidence: number; matchedKeywords: string[] }
-): { predictedCategory: IncidentCategory; opticalConfidence: number; usedOnnx: boolean } {
-  const lumNorm = Math.max(0, Math.min(1, metrics.meanLuminance / 255.0));
-  const edgeNorm = Math.max(0, Math.min(1, metrics.edgeDensity));
-  const docRect = metrics.documentRectDetected ? 1.0 : 0.0;
-  const kwConf = textAnalysis.matchedKeywords.length > 0 ? textAnalysis.confidence : 0.0;
-
-  const features = [
-    lumNorm,
-    edgeNorm,
-    docRect,
-    textAnalysis.category === "EC8A_Posted_Clean" ? kwConf : 0.0,
-    textAnalysis.category === "Logistics_Delay" ? kwConf : 0.0,
-    textAnalysis.category === "BVAS_Technical_Issue" ? kwConf : 0.0,
-    textAnalysis.category === "Crowd_Disruption" ? kwConf : 0.0,
-    textAnalysis.category === "Accessibility_Barrier" ? kwConf : 0.0,
-  ];
-
-  const logits = [0.2, 0.2, 0.2, 0.2, 0.2];
-  logits[0] += -0.5 * edgeNorm + 2.5 * docRect + 2.8 * features[3];
-  logits[1] += 2.8 * features[4];
-  logits[2] += 2.8 * features[5];
-  logits[3] += 2.0 * edgeNorm - 1.0 * docRect + 2.8 * features[6];
-  logits[4] += 2.8 * features[7];
-
-  const maxLogit = Math.max(...logits);
-  const exps = logits.map((l) => Math.exp(l - maxLogit));
-  const sumExp = exps.reduce((a, b) => a + b, 0);
-  const probs = exps.map((e) => e / sumExp);
-
-  let topProb = 0;
-  let topIdx = 0;
-  probs.forEach((p, idx) => {
-    if (p > topProb) {
-      topProb = p;
-      topIdx = idx;
-    }
-  });
-
-  return {
-    predictedCategory: CLASSIFICATION_CATEGORIES[topIdx],
-    opticalConfidence: Number(Math.max(0.0, Math.min(1.0, topProb)).toFixed(2)),
-    usedOnnx: false,
-  };
 }
 
 function createTimeoutFallbackResult(
-  params: OpticalAndSpeechTriageParams,
-  t0: number
+  params: OpticalAndSpeechTriageParams
 ): EdgeAiTriageResult & EdgeVLMAnalysis {
   const initialCategory: IncidentCategory = params.category || "EC8A_Posted_Clean";
   const rawTranscript = (params.voiceTranscript || "").trim();
@@ -495,33 +562,43 @@ function createTimeoutFallbackResult(
   const translation = translateToEnglish(rawTranscript, detectedLang);
   const englishTranslationText = translation.translation;
   const taxonomy = ELECTORAL_ACT_TAXONOMY[initialCategory];
+  const fallbackSev = defaultSeverityForCategory(initialCategory);
 
   return {
     executionTier: "Manual_Review_Fallback",
     opticalCategory: initialCategory,
     opticalConfidence: 0.0,
-    voiceTranscript: rawTranscript || "Timed out during model execution",
+    predictedSeverity: fallbackSev,
+    severityLabel: severityToLabel(fallbackSev),
+    voiceTranscript: rawTranscript || "Timed out during ONNX model execution",
     detectedLanguage: detectedLang,
-    englishTranslation: englishTranslationText || "Timed out during model execution",
+    englishTranslation:
+      englishTranslationText || "Timed out during ONNX model execution",
     requiresManualReview: true,
     modelMetrics: {
       inferenceTimeMs: 5050,
       memoryGated: false,
+      modelName: TRIAGE_VOCAB.modelName,
+      usedOnnxRuntime: false,
     },
     incident_category: initialCategory,
-    observational_label: "Manual Review Required — Model Execution Timed Out (> 5000ms)",
+    observational_label:
+      "Manual Review Required — Model Execution Timed Out (> 5000ms)",
     confidence: 0.0,
     lowConfidenceFallback: true,
     estimated_crowd_density: "Low",
     ec8a_form_detected: false,
     electoral_act_section: taxonomy.electoralActSection,
-    voice_language: (detectedLang as SupportedLanguage) || params.language || "English",
-    voice_transcript: rawTranscript || "Timed out during model execution",
-    english_translation: englishTranslationText || "Timed out during model execution",
+    voice_language:
+      (detectedLang as SupportedLanguage) || params.language || "English",
+    voice_transcript: rawTranscript || "Timed out during ONNX model execution",
+    english_translation:
+      englishTranslationText || "Timed out during ONNX model execution",
     pii_redaction: {
       facesBlurred: params.facesBlurred || 0,
       pvcVinsRedacted: params.pvcVinsRedacted || 0,
       redactionTimeMs: params.redactionTimeMs || 0,
+      detectionBackend: params.detectionBackend ?? "Manual_Only",
     },
     deviceMemoryGb: params.deviceMemoryOverride ?? 2.0,
   };
@@ -531,17 +608,24 @@ async function executeEdgeAiInferenceAsync(
   params: OpticalAndSpeechTriageParams,
   t0: number
 ): Promise<EdgeAiTriageResult & EdgeVLMAnalysis> {
-  const rawTranscript = params.voiceTranscript ? params.voiceTranscript.trim() : "";
+  const rawTranscript = params.voiceTranscript
+    ? params.voiceTranscript.trim()
+    : "";
   const initialCategory: IncidentCategory = params.category || "EC8A_Posted_Clean";
 
   const detection = detectLanguage(rawTranscript, params.language);
   const translation = translateToEnglish(rawTranscript, params.language);
-  const textAnalysis = categorizeIncidentFromText(rawTranscript, params.language);
+  const keywordFallback = categorizeIncidentFromText(
+    rawTranscript,
+    params.language
+  );
 
   const voiceTranscriptText = rawTranscript || "No voice note recorded.";
   const englishTranslationText =
     translation.translation.trim() ||
-    (rawTranscript ? rawTranscript : "Observation logged without voice transcript.");
+    (rawTranscript
+      ? rawTranscript
+      : "Observation logged without voice transcript.");
   const detectedLang = detection.language;
 
   const gating = evaluateDeviceCapabilityGating(
@@ -550,41 +634,51 @@ async function executeEdgeAiInferenceAsync(
   );
 
   if (params.simulateTimeout) {
-    return createTimeoutFallbackResult(params, t0);
+    return createTimeoutFallbackResult(params);
   }
 
   if (gating.memoryGated) {
     const taxonomy = ELECTORAL_ACT_TAXONOMY[initialCategory];
+    const fallbackSev = defaultSeverityForCategory(initialCategory);
     return {
       executionTier: "Manual_Review_Fallback",
       opticalCategory: initialCategory,
       opticalConfidence: 0.0,
+      predictedSeverity: fallbackSev,
+      severityLabel: severityToLabel(fallbackSev),
       voiceTranscript:
         rawTranscript || "Manual observer notes submitted during offline fallback",
       detectedLanguage: detectedLang,
       englishTranslation:
-        englishTranslationText || "Manual observer notes submitted during offline fallback",
+        englishTranslationText ||
+        "Manual observer notes submitted during offline fallback",
       requiresManualReview: true,
       modelMetrics: {
         inferenceTimeMs: 0.0,
         memoryGated: true,
+        modelName: "low-ram-dictionary-fallback",
+        usedOnnxRuntime: false,
       },
       incident_category: initialCategory,
-      observational_label: "Device Capability Gated (RAM < 2.0GB) — Manual Review Required",
+      observational_label:
+        "Device Capability Gated (RAM < 2.0GB) — Manual Review Required",
       confidence: 0.0,
       lowConfidenceFallback: true,
       estimated_crowd_density: "Low",
       ec8a_form_detected: false,
       electoral_act_section: taxonomy.electoralActSection,
-      voice_language: (detectedLang as SupportedLanguage) || params.language || "English",
+      voice_language:
+        (detectedLang as SupportedLanguage) || params.language || "English",
       voice_transcript:
         rawTranscript || "Manual observer notes submitted during offline fallback",
       english_translation:
-        englishTranslationText || "Manual observer notes submitted during offline fallback",
+        englishTranslationText ||
+        "Manual observer notes submitted during offline fallback",
       pii_redaction: {
         facesBlurred: params.facesBlurred || 0,
         pvcVinsRedacted: params.pvcVinsRedacted || 0,
         redactionTimeMs: params.redactionTimeMs || 0,
+        detectionBackend: params.detectionBackend ?? "Manual_Only",
       },
       deviceMemoryGb: params.deviceMemoryOverride ?? 1.5,
     };
@@ -596,171 +690,45 @@ async function executeEdgeAiInferenceAsync(
     documentRectDetected: false,
   };
 
-  let opticalConfidence: number;
+  let confidence = 0.0;
   let predictedCategory: IncidentCategory = initialCategory;
+  let predictedSeverity = defaultSeverityForCategory(initialCategory);
+  let usedOnnx = false;
 
-  if (metrics.meanLuminance < 10) {
-    opticalConfidence = 0.22;
-    predictedCategory =
-      textAnalysis.matchedKeywords.length > 0 ? textAnalysis.category : initialCategory;
-  } else if (metrics.meanLuminance > 245) {
-    opticalConfidence = 0.15;
-    predictedCategory = initialCategory;
-  } else {
-    const onnxResult = await runOnnxTriageInference(
-      metrics,
-      textAnalysis,
-      !!params.hasWebGpuOverride
-    );
-    opticalConfidence = onnxResult.opticalConfidence;
+  // Severe low-light or overexposure explicitly forces honest low-confidence abstention
+  const opticalDegraded =
+    metrics.meanLuminance < 15 || metrics.meanLuminance > 245;
+
+  const onnxResult = rawTranscript
+    ? await runTrainedOnnxTriageInference(
+        rawTranscript,
+        gating.allowedTier === "ONNX_WebGPU"
+      )
+    : null;
+
+  if (onnxResult) {
     predictedCategory = onnxResult.predictedCategory;
-  }
-
-  const requiresManualReview =
-    opticalConfidence < 0.60 ||
-    gating.requiresManualReview ||
-    gating.allowedTier === "Manual_Review_Fallback";
-
-  const inferenceDurationMs = Math.max(
-    0.1,
-    Number((performance.now() - t0).toFixed(1))
-  );
-
-  const crowdDensity: CrowdDensity =
-    metrics.edgeDensity > 0.28
-      ? "High"
-      : metrics.edgeDensity > 0.14
-      ? "Medium"
-      : "Low";
-
-  const taxonomy = ELECTORAL_ACT_TAXONOMY[predictedCategory];
-  const observationalLabel = requiresManualReview
-    ? `Supervisor Manual Review Required (Optical Confidence ${Math.round(
-        opticalConfidence * 100
-      )}% < 60% — ${taxonomy.shortTitle})`
-    : taxonomy.observationalLabel;
-
-  return {
-    executionTier: gating.allowedTier,
-    opticalCategory: predictedCategory,
-    opticalConfidence,
-    voiceTranscript: voiceTranscriptText,
-    detectedLanguage: detectedLang,
-    englishTranslation: englishTranslationText,
-    requiresManualReview,
-    modelMetrics: {
-      inferenceTimeMs: inferenceDurationMs,
-      memoryGated: gating.memoryGated,
-    },
-    incident_category: predictedCategory,
-    observational_label: observationalLabel,
-    confidence: opticalConfidence,
-    lowConfidenceFallback: requiresManualReview,
-    estimated_crowd_density: crowdDensity,
-    ec8a_form_detected:
-      metrics.documentRectDetected || predictedCategory === "EC8A_Posted_Clean",
-    electoral_act_section: taxonomy.electoralActSection,
-    voice_language: (detectedLang as SupportedLanguage) || params.language || "English",
-    voice_transcript: voiceTranscriptText,
-    english_translation: englishTranslationText,
-    pii_redaction: {
-      facesBlurred: params.facesBlurred || 0,
-      pvcVinsRedacted: params.pvcVinsRedacted || 0,
-      redactionTimeMs: params.redactionTimeMs || 0,
-    },
-    deviceMemoryGb: params.deviceMemoryOverride ?? 4.0,
-  };
-}
-
-function executeEdgeAiInferenceSync(
-  params: OpticalAndSpeechTriageParams,
-  t0: number
-): EdgeAiTriageResult & EdgeVLMAnalysis {
-  const rawTranscript = params.voiceTranscript ? params.voiceTranscript.trim() : "";
-  const initialCategory: IncidentCategory = params.category || "EC8A_Posted_Clean";
-
-  const detection = detectLanguage(rawTranscript, params.language);
-  const translation = translateToEnglish(rawTranscript, params.language);
-  const textAnalysis = categorizeIncidentFromText(rawTranscript, params.language);
-
-  const voiceTranscriptText = rawTranscript || "No voice note recorded.";
-  const englishTranslationText =
-    translation.translation.trim() ||
-    (rawTranscript ? rawTranscript : "Observation logged without voice transcript.");
-  const detectedLang = detection.language;
-
-  const gating = evaluateDeviceCapabilityGating(
-    params.deviceMemoryOverride,
-    params.hasWebGpuOverride
-  );
-
-  if (params.simulateTimeout) {
-    return createTimeoutFallbackResult(params, t0);
-  }
-
-  if (gating.memoryGated) {
-    const taxonomy = ELECTORAL_ACT_TAXONOMY[initialCategory];
-    return {
-      executionTier: "Manual_Review_Fallback",
-      opticalCategory: initialCategory,
-      opticalConfidence: 0.0,
-      voiceTranscript:
-        rawTranscript || "Manual observer notes submitted during offline fallback",
-      detectedLanguage: detectedLang,
-      englishTranslation:
-        englishTranslationText || "Manual observer notes submitted during offline fallback",
-      requiresManualReview: true,
-      modelMetrics: {
-        inferenceTimeMs: 0.0,
-        memoryGated: true,
-      },
-      incident_category: initialCategory,
-      observational_label: "Device Capability Gated (RAM < 2.0GB) — Manual Review Required",
-      confidence: 0.0,
-      lowConfidenceFallback: true,
-      estimated_crowd_density: "Low",
-      ec8a_form_detected: false,
-      electoral_act_section: taxonomy.electoralActSection,
-      voice_language: (detectedLang as SupportedLanguage) || params.language || "English",
-      voice_transcript:
-        rawTranscript || "Manual observer notes submitted during offline fallback",
-      english_translation:
-        englishTranslationText || "Manual observer notes submitted during offline fallback",
-      pii_redaction: {
-        facesBlurred: params.facesBlurred || 0,
-        pvcVinsRedacted: params.pvcVinsRedacted || 0,
-        redactionTimeMs: params.redactionTimeMs || 0,
-      },
-      deviceMemoryGb: params.deviceMemoryOverride ?? 1.5,
-    };
-  }
-
-  const metrics = params.opticalMetrics || {
-    meanLuminance: 120,
-    edgeDensity: 0.12,
-    documentRectDetected: false,
-  };
-
-  let opticalConfidence: number;
-  let predictedCategory: IncidentCategory = initialCategory;
-
-  if (metrics.meanLuminance < 10) {
-    opticalConfidence = 0.22;
-    predictedCategory =
-      textAnalysis.matchedKeywords.length > 0 ? textAnalysis.category : initialCategory;
-  } else if (metrics.meanLuminance > 245) {
-    opticalConfidence = 0.15;
-    predictedCategory = initialCategory;
+    confidence = opticalDegraded
+      ? Number(Math.min(onnxResult.confidence, 0.35).toFixed(3))
+      : onnxResult.confidence;
+    predictedSeverity = onnxResult.predictedSeverity;
+    usedOnnx = onnxResult.usedOnnx;
+  } else if (rawTranscript && keywordFallback.matchedKeywords.length > 0) {
+    predictedCategory = keywordFallback.category;
+    confidence = opticalDegraded ? 0.25 : Math.min(0.62, keywordFallback.confidence);
+    predictedSeverity = defaultSeverityForCategory(predictedCategory);
   } else {
-    const directResult = runDirectSoftmaxInference(metrics, textAnalysis);
-    opticalConfidence = directResult.opticalConfidence;
-    predictedCategory = directResult.predictedCategory;
+    // No transcript provided: respect observer's selected category but route to manual review
+    predictedCategory = initialCategory;
+    confidence = opticalDegraded ? 0.2 : 0.45;
+    predictedSeverity = defaultSeverityForCategory(initialCategory);
   }
 
   const requiresManualReview =
-    opticalConfidence < 0.60 ||
+    confidence < CONFIDENCE_ABSTENTION_THRESHOLD ||
+    opticalDegraded ||
     gating.requiresManualReview ||
-    gating.allowedTier === "Manual_Review_Fallback";
+    !usedOnnx;
 
   const inferenceDurationMs = Math.max(
     0.1,
@@ -776,15 +744,17 @@ function executeEdgeAiInferenceSync(
 
   const taxonomy = ELECTORAL_ACT_TAXONOMY[predictedCategory];
   const observationalLabel = requiresManualReview
-    ? `Supervisor Manual Review Required (Optical Confidence ${Math.round(
-        opticalConfidence * 100
-      )}% < 60% — ${taxonomy.shortTitle})`
+    ? `Supervisor Manual Review Required (Confidence ${Math.round(
+        confidence * 100
+      )}% < ${Math.round(CONFIDENCE_ABSTENTION_THRESHOLD * 100)}% — ${taxonomy.shortTitle})`
     : taxonomy.observationalLabel;
 
   return {
-    executionTier: gating.allowedTier,
+    executionTier: usedOnnx ? gating.allowedTier : "Manual_Review_Fallback",
     opticalCategory: predictedCategory,
-    opticalConfidence,
+    opticalConfidence: confidence,
+    predictedSeverity,
+    severityLabel: severityToLabel(predictedSeverity),
     voiceTranscript: voiceTranscriptText,
     detectedLanguage: detectedLang,
     englishTranslation: englishTranslationText,
@@ -792,30 +762,36 @@ function executeEdgeAiInferenceSync(
     modelMetrics: {
       inferenceTimeMs: inferenceDurationMs,
       memoryGated: gating.memoryGated,
+      modelName: usedOnnx
+        ? TRIAGE_VOCAB.modelName
+        : "low-confidence-heuristic-fallback",
+      usedOnnxRuntime: usedOnnx,
     },
     incident_category: predictedCategory,
     observational_label: observationalLabel,
-    confidence: opticalConfidence,
+    confidence,
     lowConfidenceFallback: requiresManualReview,
     estimated_crowd_density: crowdDensity,
     ec8a_form_detected:
-      metrics.documentRectDetected || predictedCategory === "EC8A_Posted_Clean",
+      metrics.documentRectDetected && predictedCategory === "EC8A_Posted_Clean",
     electoral_act_section: taxonomy.electoralActSection,
-    voice_language: (detectedLang as SupportedLanguage) || params.language || "English",
+    voice_language:
+      (detectedLang as SupportedLanguage) || params.language || "English",
     voice_transcript: voiceTranscriptText,
     english_translation: englishTranslationText,
     pii_redaction: {
       facesBlurred: params.facesBlurred || 0,
       pvcVinsRedacted: params.pvcVinsRedacted || 0,
       redactionTimeMs: params.redactionTimeMs || 0,
+      detectionBackend: params.detectionBackend ?? "Manual_Only",
     },
     deviceMemoryGb: params.deviceMemoryOverride ?? 4.0,
   };
 }
 
 /**
- * Asynchronous ONNX Web / Transformers.js edge triage entrypoint.
- * Executes real client-side ONNX Runtime Web tensor inference session with an unconditional 5000ms timeout guardrail.
+ * Asynchronous client-side ONNX Runtime Web triage & severity inference entrypoint
+ * with an unconditional 5000ms timeout guardrail and < 2GB RAM gating.
  */
 export async function analyzeOpticalAndSpeechTriage(
   params: OpticalAndSpeechTriageParams
@@ -829,19 +805,18 @@ export async function analyzeOpticalAndSpeechTriage(
     timer = setTimeout(() => {
       reject(new Error("Edge AI inference timed out (> 5000ms)"));
     }, timeoutMs);
-    if (typeof (timer as any)?.unref === "function") {
-      (timer as any).unref();
+    if (typeof (timer as { unref?: () => void })?.unref === "function") {
+      (timer as { unref: () => void }).unref();
     }
   });
 
   try {
-    const result = await Promise.race([
+    return await Promise.race([
       executeEdgeAiInferenceAsync(params, t0),
       timeoutPromise,
     ]);
-    return result;
   } catch {
-    return createTimeoutFallbackResult(params, t0);
+    return createTimeoutFallbackResult(params);
   } finally {
     if (timer !== undefined) {
       clearTimeout(timer);
@@ -850,7 +825,8 @@ export async function analyzeOpticalAndSpeechTriage(
 }
 
 /**
- * Synchronous dual-compatible optical and voice triage classifier.
+ * Synchronous lightweight fallback classifier (used only when async ONNX cannot run).
+ * Always flags requiresManualReview if no ONNX runtime executed.
  */
 export function classifyObservationFromOpticalAndVoice(params: {
   category: IncidentCategory;
@@ -869,5 +845,53 @@ export function classifyObservationFromOpticalAndVoice(params: {
   simulateTimeout?: boolean;
 }): EdgeVLMAnalysis & EdgeAiTriageResult {
   const t0 = performance.now();
-  return executeEdgeAiInferenceSync(params, t0);
+  if (params.simulateTimeout) {
+    return createTimeoutFallbackResult(params);
+  }
+
+  const rawTranscript = (params.voiceTranscript || "").trim();
+  const detection = detectLanguage(rawTranscript, params.language);
+  const translation = translateToEnglish(rawTranscript, params.language);
+  const kw = categorizeIncidentFromText(rawTranscript, params.language);
+
+  const predictedCategory =
+    kw.matchedKeywords.length > 0 ? kw.category : params.category;
+  const confidence = kw.matchedKeywords.length > 0 ? Math.min(0.62, kw.confidence) : 0.4;
+  const severity = defaultSeverityForCategory(predictedCategory);
+  const taxonomy = ELECTORAL_ACT_TAXONOMY[predictedCategory];
+
+  return {
+    executionTier: "Manual_Review_Fallback",
+    opticalCategory: predictedCategory,
+    opticalConfidence: confidence,
+    predictedSeverity: severity,
+    severityLabel: severityToLabel(severity),
+    voiceTranscript: rawTranscript || "No voice note recorded.",
+    detectedLanguage: detection.language,
+    englishTranslation: translation.translation || rawTranscript,
+    requiresManualReview: true,
+    modelMetrics: {
+      inferenceTimeMs: Math.max(0.1, Number((performance.now() - t0).toFixed(1))),
+      memoryGated: (params.deviceMemoryOverride ?? 4.0) < 2.0,
+      modelName: "sync-keyword-fallback",
+      usedOnnxRuntime: false,
+    },
+    incident_category: predictedCategory,
+    observational_label: `Supervisor Manual Review Required (${taxonomy.shortTitle})`,
+    confidence,
+    lowConfidenceFallback: true,
+    estimated_crowd_density: "Low",
+    ec8a_form_detected: false,
+    electoral_act_section: taxonomy.electoralActSection,
+    voice_language: detection.language,
+    voice_transcript: rawTranscript || "No voice note recorded.",
+    english_translation: translation.translation || rawTranscript,
+    pii_redaction: {
+      facesBlurred: params.facesBlurred || 0,
+      pvcVinsRedacted: params.pvcVinsRedacted || 0,
+      redactionTimeMs: params.redactionTimeMs || 0,
+      detectionBackend: "Manual_Only",
+    },
+    deviceMemoryGb: params.deviceMemoryOverride ?? 4.0,
+  };
 }

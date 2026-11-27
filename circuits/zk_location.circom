@@ -44,11 +44,15 @@ template PollingUnitGeofence() {
     is_inside_geofence <== lat_valid * lon_valid;
     is_inside_geofence === 1;
 
-    // 4. Generate Poseidon Nullifier (Prevents Sybil/Replay attacks without PII)
-    component hasher = Poseidon(3);
-    hasher.inputs[0] <== obs_lat;
-    hasher.inputs[1] <== obs_lon;
-    hasher.inputs[2] <== observer_secret_salt + event_epoch_id;
+    // 4. Generate Poseidon(4) Nullifier (Prevents Sybil/Replay attacks without PII)
+    // Bound to observer_secret_salt, polling unit origin bounds (pu_lat_min, pu_lon_min), and event_epoch_id.
+    // Deliberately excludes raw obs_lat/obs_lon so sub-meter GPS jitter within the same polling unit & epoch
+    // produces the exact same nullifier, and avoids additive (salt + epoch) collision vectors.
+    component hasher = Poseidon(4);
+    hasher.inputs[0] <== observer_secret_salt;
+    hasher.inputs[1] <== pu_lat_min;
+    hasher.inputs[2] <== pu_lon_min;
+    hasher.inputs[3] <== event_epoch_id;
     anonymous_nullifier <== hasher.out;
 }
 

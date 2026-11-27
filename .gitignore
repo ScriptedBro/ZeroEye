@@ -32,3 +32,8 @@ Thumbs.db
 # Coverage & temp
 coverage/
 .agents/
+
+# Runtime server store & intermediate Circom build artifacts
+data/situation_room_store.json
+data/*.tmp.*
+circuits/build/

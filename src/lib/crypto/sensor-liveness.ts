@@ -4,8 +4,12 @@ export class HardwareSensorCollector {
   private samples: IMUTelemetrySample[] = [];
   private latestOrientation = { alpha: 0, beta: 0, gamma: 0 };
   private listening = false;
+  private hasGenuineHardwareMems = false;
 
   private handleOrientation = (e: DeviceOrientationEvent) => {
+    if (e.alpha !== null || e.beta !== null || e.gamma !== null) {
+      this.hasGenuineHardwareMems = true;
+    }
     this.latestOrientation = {
       alpha: e.alpha ?? 0,
       beta: e.beta ?? 0,
@@ -16,6 +20,14 @@ export class HardwareSensorCollector {
   private handleMotion = (e: DeviceMotionEvent) => {
     const acc = e.accelerationIncludingGravity ?? e.acceleration;
     const rot = e.rotationRate;
+    if (
+      acc?.x != null ||
+      acc?.y != null ||
+      acc?.z != null ||
+      rot?.alpha != null
+    ) {
+      this.hasGenuineHardwareMems = true;
+    }
     const sample: IMUTelemetrySample = {
       timestampMs: Date.now(),
       accelX: Number((acc?.x ?? 0).toFixed(4)),
@@ -34,9 +46,11 @@ export class HardwareSensorCollector {
   public async requestDeviceMotionPermission(): Promise<boolean> {
     if (typeof window === "undefined") return false;
     let motionGranted = true;
-    const motionCtor = (window as unknown as {
-      DeviceMotionEvent?: { requestPermission?: () => Promise<string> };
-    }).DeviceMotionEvent;
+    const motionCtor = (
+      window as unknown as {
+        DeviceMotionEvent?: { requestPermission?: () => Promise<string> };
+      }
+    ).DeviceMotionEvent;
 
     if (typeof motionCtor?.requestPermission === "function") {
       try {
@@ -47,9 +61,11 @@ export class HardwareSensorCollector {
       }
     }
 
-    const orientationCtor = (window as unknown as {
-      DeviceOrientationEvent?: { requestPermission?: () => Promise<string> };
-    }).DeviceOrientationEvent;
+    const orientationCtor = (
+      window as unknown as {
+        DeviceOrientationEvent?: { requestPermission?: () => Promise<string> };
+      }
+    ).DeviceOrientationEvent;
 
     if (typeof orientationCtor?.requestPermission === "function") {
       try {
@@ -80,10 +96,20 @@ export class HardwareSensorCollector {
     this.listening = false;
   }
 
-  public recordFrameTimingJitter(frameDeltaMs: number, pointerX = 0, pointerY = 0): void {
-    // On desktop devices without physical MEMS accelerometer hardware, capture high-resolution
-    // hardware camera frame presentation jitter + pointer micro-telemetry as entropy vector
-    if (this.samples.length > 0 && this.samples[this.samples.length - 1].accelY !== 0) {
+  public hasHardwareMems(): boolean {
+    return this.hasGenuineHardwareMems;
+  }
+
+  /**
+   * Records frame presentation timing jitter strictly as desktop fallback telemetry.
+   * Does NOT claim hardware MEMS provenance (hasGenuineHardwareMems remains false).
+   */
+  public recordFrameTimingJitter(
+    frameDeltaMs: number,
+    pointerX = 0,
+    pointerY = 0
+  ): void {
+    if (this.hasGenuineHardwareMems) {
       return;
     }
     const sample: IMUTelemetrySample = {
@@ -111,8 +137,12 @@ export function analyzeSensorLiveness(
   rgbaPixels?: Uint8Array,
   width = 640,
   height = 480,
-  coSignedWitnessId?: string
+  coSignedWitnessId?: string,
+  telemetrySource?: "HARDWARE_MEMS" | "DESKTOP_FALLBACK" | "UNAVAILABLE"
 ): SensorLivenessMetrics {
+  const effectiveSource: "HARDWARE_MEMS" | "DESKTOP_FALLBACK" | "UNAVAILABLE" =
+    telemetrySource ?? (samples.length > 0 ? "HARDWARE_MEMS" : "UNAVAILABLE");
+
   const effectiveSamples =
     samples.length > 0
       ? samples
@@ -138,7 +168,7 @@ export function analyzeSensorLiveness(
     magnitudes.reduce((acc, val) => acc + (val - mean) ** 2, 0) /
     magnitudes.length;
 
-  // Spatial high-frequency Moiré periodicity across central scanlines of captured frame
+  // Spatial high-frequency Moiré periodicity across central scanline of captured frame
   let moireFftPeakRatio = 0.04;
   if (rgbaPixels && rgbaPixels.length >= width * height * 4) {
     const midY = Math.floor(height / 2);
@@ -172,7 +202,9 @@ export function analyzeSensorLiveness(
   }
 
   const microTremorVariance = Number((variance * 100).toFixed(4));
-  const isLiveHumanHand = microTremorVariance > 0.001;
+  // Honest liveness check: only flag live human hand if genuine hardware MEMS variance >= 0.08
+  const isLiveHumanHand =
+    effectiveSource === "HARDWARE_MEMS" && microTremorVariance >= 0.08;
   const screenRecaptureSuspected = moireFftPeakRatio > 0.55;
 
   return {
@@ -182,6 +214,7 @@ export function analyzeSensorLiveness(
     moireFftPeakRatio,
     isLiveHumanHand,
     screenRecaptureSuspected,
+    telemetrySource: effectiveSource,
     coSignedWitnessId,
   };
 }

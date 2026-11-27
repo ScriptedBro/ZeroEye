@@ -140,8 +140,9 @@ export function LimitationsModal({ isOpen, onClose }: LimitationsModalProps) {
               classification precision.
             </p>
             <p className="mt-3 border-t border-[#DCE3EE] pt-2.5 text-xs text-[#0F6E4B]">
-              <strong>Mitigation:</strong> When optical confidence drops below 75%,
-              automated tagging yields to mandatory human audio/visual review.
+              <strong>Mitigation:</strong> When ONNX triage confidence drops below
+              65% (or frame luminance is severely degraded), automated tagging
+              abstains and routes the dossier to mandatory human supervisor review.
             </p>
           </div>
 

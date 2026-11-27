@@ -9,7 +9,10 @@ export interface EncryptedOutboxRecord {
   ivHex: string;
   ciphertextHex: string;
   smsPayload160: string;
-  syncStatus: "ENCRYPTED_INDEXEDDB_OUTBOX" | "SMS_HEARTBEAT_ANCHORED" | "SYNCED_SITUATION_ROOM";
+  syncStatus:
+    | "ENCRYPTED_INDEXEDDB_OUTBOX"
+    | "SMS_HEARTBEAT_ANCHORED"
+    | "SYNCED_SITUATION_ROOM";
 }
 
 export interface DeviceKeyRecord {
@@ -18,9 +21,18 @@ export interface DeviceKeyRecord {
   createdAtIso: string;
 }
 
+export interface DeviceSigningKeyRecord {
+  id: string;
+  privateKey: CryptoKey;
+  publicKey: CryptoKey;
+  publicKeyJwk: JsonWebKey;
+  createdAtIso: string;
+}
+
 class ZeroEyeOfflineDB extends Dexie {
   outbox!: Table<EncryptedOutboxRecord, string>;
   keys!: Table<DeviceKeyRecord, string>;
+  signingKeys!: Table<DeviceSigningKeyRecord, string>;
 
   constructor() {
     super("ZeroEyeEncryptedOutboxDB");
@@ -28,13 +40,18 @@ class ZeroEyeOfflineDB extends Dexie {
       outbox: "id, puCode, createdAtIso, syncStatus",
       keys: "id",
     });
+    this.version(3).stores({
+      outbox: "id, puCode, createdAtIso, syncStatus",
+      keys: "id",
+      signingKeys: "id",
+    });
   }
 }
 
 let dbInstance: ZeroEyeOfflineDB | null = null;
 let cachedAesKey: CryptoKey | null = null;
 
-function getDb(): ZeroEyeOfflineDB {
+export function getOfflineDb(): ZeroEyeOfflineDB {
   if (!dbInstance) {
     dbInstance = new ZeroEyeOfflineDB();
   }
@@ -51,7 +68,7 @@ async function getOrCreateDeviceAesKey(): Promise<CryptoKey> {
   // 1. Check IndexedDB for existing non-extractable key
   if (typeof window !== "undefined" && "indexedDB" in window) {
     try {
-      const db = getDb();
+      const db = getOfflineDb();
       const existing = await db.keys.get("device_outbox_aes_key");
       if (existing?.key) {
         cachedAesKey = existing.key;
@@ -70,10 +87,10 @@ async function getOrCreateDeviceAesKey(): Promise<CryptoKey> {
     ["encrypt", "decrypt"]
   );
 
-  // 3. Securely store non-extractable CryptoKey in IndexedDB (structured clone)
+  // 3. Store non-extractable CryptoKey in IndexedDB (structured clone)
   if (typeof window !== "undefined" && "indexedDB" in window) {
     try {
-      const db = getDb();
+      const db = getOfflineDb();
       await db.keys.put({
         id: "device_outbox_aes_key",
         key,
@@ -112,7 +129,7 @@ export async function saveDossierToEncryptedOutbox(
   };
 
   if (typeof window !== "undefined" && "indexedDB" in window) {
-    const db = getDb();
+    const db = getOfflineDb();
     await db.outbox.put(record);
   }
   return record;
@@ -125,7 +142,7 @@ export async function loadAllDossiersFromEncryptedOutbox(): Promise<{
   if (typeof window === "undefined" || !("indexedDB" in window)) {
     return { records: [], dossiers: [] };
   }
-  const db = getDb();
+  const db = getOfflineDb();
   const records = await db.outbox.orderBy("createdAtIso").reverse().toArray();
   const key = await getOrCreateDeviceAesKey();
   const dossiers: ZeroEyeDossier[] = [];
@@ -144,7 +161,7 @@ export async function loadAllDossiersFromEncryptedOutbox(): Promise<{
       parsed.syncStatus = rec.syncStatus;
       dossiers.push(parsed);
     } catch {
-      // Skip records from old keys
+      // Skip records from rotated or wiped keys
     }
   }
 
@@ -156,6 +173,44 @@ export async function updateOutboxSyncStatus(
   syncStatus: EncryptedOutboxRecord["syncStatus"]
 ): Promise<void> {
   if (typeof window === "undefined" || !("indexedDB" in window)) return;
-  const db = getDb();
+  const db = getOfflineDb();
   await db.outbox.update(id, { syncStatus });
+}
+
+/**
+ * Deletes a single dossier record from the local encrypted outbox.
+ * Supports Track 5 reporter-safety data minimisation and selective deletion.
+ */
+export async function deleteDossierFromEncryptedOutbox(id: string): Promise<void> {
+  if (typeof window === "undefined" || !("indexedDB" in window)) return;
+  const db = getOfflineDb();
+  await db.outbox.delete(id);
+}
+
+/**
+ * Emergency Vault Wipe: cryptographically shreds all locally saved reports,
+ * deletes the non-extractable AES-GCM encryption key and ECDSA signing keys,
+ * and clears session storage so a confiscated handset reveals zero observation history.
+ */
+export async function wipeLocalDeviceVault(): Promise<void> {
+  cachedAesKey = null;
+  if (typeof window !== "undefined") {
+    try {
+      if ("indexedDB" in window) {
+        const db = getOfflineDb();
+        await db.outbox.clear();
+        await db.keys.clear();
+        await db.signingKeys.clear();
+      }
+    } catch {
+      // Best-effort clear even if DB is locked
+    }
+    try {
+      window.localStorage.removeItem("zeroeye_auth_session");
+      window.sessionStorage.removeItem("zeroeye_auth_session");
+      window.sessionStorage.removeItem("zeroeye_onboarding_done");
+    } catch {
+      // Ignore storage errors
+    }
+  }
 }

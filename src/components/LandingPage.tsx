@@ -392,7 +392,7 @@ export function LandingPage() {
             Each role sees only the tools relevant to its operational mandate.
           </p>
 
-          <div className="mt-6 grid gap-4 md:grid-cols-2">
+          <div className="mt-6 grid gap-4 md:grid-cols-3">
             <div className="flex flex-col justify-between rounded-lg border border-[#DCE3EE] bg-white p-6">
               <div>
                 <div className="flex h-10 w-10 items-center justify-center rounded-md bg-[#EFF6FF] text-[#1E40AF]">
@@ -404,8 +404,8 @@ export function LandingPage() {
                 <p className="mt-1 text-xs leading-relaxed text-[#334155]">
                   Verify your identity on-device (Zero-PII PVC/VIN or CSO
                   Accreditation Code), auto-detect your polling unit across all
-                  36 states + FCT, snap &amp; redact photos, record multilingual
-                  notes, and send 160-character SMS anchors offline.
+                  36 states + FCT, auto-redact faces via offline ONNX UltraFace,
+                  record multilingual notes, and send 160-character SMS anchors.
                 </p>
               </div>
               <Link
@@ -413,6 +413,30 @@ export function LandingPage() {
                 className="mt-5 flex min-h-11 items-center justify-center gap-1.5 rounded-md bg-[#1E40AF] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#1E3A8A]"
               >
                 <span>Open Field Capture</span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            </div>
+
+            <div className="flex flex-col justify-between rounded-lg border border-[#DCE3EE] bg-white p-6">
+              <div>
+                <div className="flex h-10 w-10 items-center justify-center rounded-md bg-[#ECFDF5] text-[#0F6E4B]">
+                  <Users className="h-5 w-5" aria-hidden="true" />
+                </div>
+                <h3 className="mt-3 text-base font-semibold text-[#0F172A]">
+                  CSO Situation Room
+                </h3>
+                <p className="mt-1 text-xs leading-relaxed text-[#334155]">
+                  Severity-ranked incident triage queue powered by the trained
+                  Track 5 ONNX model, dual-supervisor ECDSA sign-off gate, and
+                  privacy-preserving Track 5 logistics &amp; accessibility
+                  insights.
+                </p>
+              </div>
+              <Link
+                href="/admin/situation-room"
+                className="mt-5 flex min-h-11 items-center justify-center gap-1.5 rounded-md border border-[#0F6E4B] bg-[#ECFDF5] px-4 py-2 text-xs font-semibold text-[#0F6E4B] transition-colors hover:bg-[#D1FAE5]"
+              >
+                <span>Open Situation Room</span>
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
             </div>
@@ -429,8 +453,8 @@ export function LandingPage() {
                   Load any exported{" "}
                   <code className="tabular-mono">.zeroeye.json</code> manifest
                   to inspect all 8 Merkle leaves and independently verify its
-                  Groth16 location proof and ECDSA signature right in your
-                  browser.
+                  Groth16 location proof, Polling Unit bounds, and ECDSA
+                  signature in your browser.
                 </p>
               </div>
               <Link

@@ -50,6 +50,7 @@ export interface SensorLivenessMetrics {
   moireFftPeakRatio: number;
   isLiveHumanHand: boolean;
   screenRecaptureSuspected: boolean;
+  telemetrySource?: "HARDWARE_MEMS" | "DESKTOP_FALLBACK" | "UNAVAILABLE";
   coSignedWitnessId?: string;
 }
 
@@ -114,16 +115,24 @@ export interface ZkLocationProofPackage {
 }
 
 export type EdgeAiExecutionTier =
+  | "ONNX_WebGPU"
+  | "ONNX_WASM"
   | "ONNX_Web"
-  | "Transformers_JS"
-  | "Manual_Review_Fallback"
-  | "WebGPU_Edge_Local"
-  | "LowRAM_Deferred_Confidential_Cloud";
+  | "Manual_Review_Fallback";
+
+export type SeverityLabel =
+  | "Informational"
+  | "Low"
+  | "Moderate"
+  | "High"
+  | "Critical";
 
 export interface EdgeAiTriageResult {
-  executionTier: "ONNX_Web" | "Transformers_JS" | "Manual_Review_Fallback";
+  executionTier: EdgeAiExecutionTier;
   opticalCategory: IncidentCategory;
   opticalConfidence: number;
+  predictedSeverity: number; // 0-4 scale aligned with #AI4Elections Track 5 dataset
+  severityLabel: SeverityLabel;
   voiceTranscript: string;
   detectedLanguage: string;
   englishTranslation: string;
@@ -131,6 +140,8 @@ export interface EdgeAiTriageResult {
   modelMetrics: {
     inferenceTimeMs: number;
     memoryGated: boolean;
+    modelName?: string;
+    usedOnnxRuntime?: boolean;
   };
   // Backward compatibility legacy properties
   incident_category?: IncidentCategory;
@@ -147,6 +158,7 @@ export interface EdgeAiTriageResult {
     facesBlurred: number;
     pvcVinsRedacted: number;
     redactionTimeMs: number;
+    detectionBackend?: "ONNX_UltraFace_RFB320" | "Manual_Only";
   };
   deviceMemoryGb?: number;
 }
@@ -155,6 +167,8 @@ export interface EdgeVLMAnalysis {
   incident_category: IncidentCategory;
   observational_label: string;
   confidence: number;
+  predictedSeverity?: number;
+  severityLabel?: SeverityLabel;
   lowConfidenceFallback: boolean;
   estimated_crowd_density: CrowdDensity;
   ec8a_form_detected: boolean;
@@ -166,6 +180,7 @@ export interface EdgeVLMAnalysis {
     facesBlurred: number;
     pvcVinsRedacted: number;
     redactionTimeMs: number;
+    detectionBackend?: "ONNX_UltraFace_RFB320" | "Manual_Only";
   };
   executionTier: EdgeAiExecutionTier;
   deviceMemoryGb: number;
@@ -179,6 +194,8 @@ export interface EdgeVLMAnalysis {
   modelMetrics?: {
     inferenceTimeMs: number;
     memoryGated: boolean;
+    modelName?: string;
+    usedOnnxRuntime?: boolean;
   };
 }
 
@@ -200,6 +217,7 @@ export interface AuthSession {
   role: UserRole;
   token: string;
   expiresAt: string;
+  publicKeyJwk?: JsonWebKey;
 }
 
 export interface SupervisorSignOff {
@@ -216,6 +234,7 @@ export interface SupervisorSignOff {
 export interface VerificationAuditResult {
   verifiedAtIso: string;
   zkProofValid: boolean;
+  zkPollingUnitBound?: boolean;
   zkVerifyTimeMs: number;
   merkleRootValid: boolean;
   ecdsaSignatureValid: boolean;
@@ -236,6 +255,7 @@ export interface VerificationAuditResult {
 export interface ZeroEyeDossier {
   id: string;
   pollingUnit: PollingUnit;
+  gpsSource?: "HARDWARE_GNSS" | "DEMO_SIMULATED_GPS";
   merkleSeal: MerkleSealPackage;
   zkLocation: ZkLocationProofPackage;
   sensorLiveness: SensorLivenessMetrics;

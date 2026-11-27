@@ -8,7 +8,7 @@ const ZKEY_PATH = path.join(ROOT, "public", "zk", "zk_location_final.zkey");
 const VKEY_PATH = path.join(ROOT, "src", "lib", "zk", "verification_key.json");
 
 async function testProof() {
-  console.log("Testing Groth16 zk-Location Proof for PU 024, Ikeja Ward, Lagos...");
+  console.log("Testing Groth16 zk-Location Proof (Poseidon(4) Nullifier) for PU 024, Ikeja Ward, Lagos...");
   // Polling Unit 024 Ikeja bounding box (scaled by 1e6):
   // Lat: 6.595000 to 6.596500 -> [6595000, 6596500]
   // Lon: 3.341000 to 3.342500 -> [3341000, 3342500]
@@ -43,7 +43,7 @@ async function testProof() {
     throw new Error("Expected valid proof inside geofence!");
   }
 
-  // Test tampered public signals (e.g., attacker changes polling unit bounds after proving)
+  // 2. Test tampered public signals (e.g., attacker alters polling unit bounds after proving)
   const tamperedSignals = [...publicSignals];
   tamperedSignals[2] = "6695000"; // altered pu_lat_min
   const isTamperedValid = await snarkjs.groth16.verify(vKey, tamperedSignals, proof);
@@ -52,7 +52,49 @@ async function testProof() {
     throw new Error("Tampered signals should NOT verify!");
   }
 
-  // Test out-of-bounds observer location (should fail circuit constraint is_inside_geofence === 1)
+  // 3. Test GPS-jitter-invariant Sybil nullifier:
+  // Same observer moving slightly (~15m) inside the same PU & epoch MUST emit the EXACT same nullifier
+  const movedInsideSamePu = await snarkjs.groth16.fullProve(
+    {
+      ...validInput,
+      obs_lat: "6595950",
+      obs_lon: "3341910",
+    },
+    WASM_PATH,
+    ZKEY_PATH
+  );
+  const sameNullifierOnJitter =
+    movedInsideSamePu.publicSignals[1] === publicSignals[1];
+  console.log(
+    `✅ Same-observer GPS jitter produces identical Poseidon(4) nullifier (Sybil-resistant): ${sameNullifierOnJitter}`
+  );
+  if (!sameNullifierOnJitter) {
+    throw new Error(
+      "Nullifier changed under sub-meter GPS movement! Sybil resistance broken."
+    );
+  }
+
+  // 4. Test non-additive salt/epoch collision resistance:
+  // (salt - 1, epoch + 1) MUST produce a different nullifier
+  const additiveCollisionAttempt = await snarkjs.groth16.fullProve(
+    {
+      ...validInput,
+      observer_secret_salt: "9876543210123456788",
+      event_epoch_id: "2026110602",
+    },
+    WASM_PATH,
+    ZKEY_PATH
+  );
+  const nonAdditiveSafe =
+    additiveCollisionAttempt.publicSignals[1] !== publicSignals[1];
+  console.log(
+    `✅ Non-additive (salt-1, epoch+1) collision prevented: ${nonAdditiveSafe}`
+  );
+  if (!nonAdditiveSafe) {
+    throw new Error("Additive salt+epoch collision vulnerability detected!");
+  }
+
+  // 5. Test out-of-bounds observer location (must fail circuit constraint is_inside_geofence === 1)
   let outOfBoundsFailed = false;
   try {
     await snarkjs.groth16.fullProve(
@@ -66,7 +108,9 @@ async function testProof() {
   } catch {
     outOfBoundsFailed = true;
   }
-  console.log(`✅ Out-of-geofence witness rejected by Circom circuit constraint: ${outOfBoundsFailed}`);
+  console.log(
+    `✅ Out-of-geofence witness rejected by Circom circuit constraint: ${outOfBoundsFailed}`
+  );
   if (!outOfBoundsFailed) {
     throw new Error("Out-of-bounds witness should fail circuit constraint!");
   }

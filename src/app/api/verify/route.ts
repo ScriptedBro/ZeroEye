@@ -5,13 +5,14 @@ import {
 } from "@/lib/crypto/merkle-seal";
 import { verifyZkLocationProof } from "@/lib/zk/zk-verifier";
 import { checkRoleAllowed, verifyRequestAuth } from "@/lib/auth/session";
+import { getDefaultStorageEngine } from "@/lib/server/storage-engine";
 import { VerificationAuditResult, ZeroEyeDossier } from "@/types/zeroeye";
 
 /**
  * Dedicated Forensic Cryptographic Verification Route.
  * Role-gated: OBSERVER, SUPERVISOR, AUDITOR, ADMIN.
- * Performs strict Groth16, Merkle root, leaf preimage, and ECDSA signature checks.
- * Zero fallback: strictly rejects tampered proofs, altered images, or mutated transcripts.
+ * Performs strict Groth16 + Polling Unit binding, Merkle root, leaf preimage,
+ * and accredited ECDSA P-256 signature checks with zero fallback.
  */
 export async function POST(req: NextRequest) {
   try {
@@ -45,12 +46,19 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 1. Full Groth16 zk-SNARK proof verification
-    const zkCheck = await verifyZkLocationProof(dossier.zkLocation);
+    const engine = getDefaultStorageEngine();
 
-    // 2. Merkle root integrity & accredited ECDSA P-256 signature
+    // 1. Full Groth16 zk-SNARK proof + Authoritative Polling Unit bounding-box check
+    const zkCheck = await verifyZkLocationProof(
+      dossier.zkLocation,
+      dossier.pollingUnit
+    );
+
+    // 2. Merkle root integrity & registered observer ECDSA P-256 signature
     const merkleCheck = await verifyMerkleSealIntegrity(dossier.merkleSeal, {
       requireAccreditedKey: true,
+      checkAccreditedKeyFn: (pubKey) =>
+        engine.isRegisteredObserverPublicKey(pubKey),
     });
 
     // 3. Merkle leaf preimages & artifact binding verification
@@ -59,38 +67,50 @@ export async function POST(req: NextRequest) {
     const pixelTamperDetected =
       !merkleCheck.merkleRootValid || !leafCheck.valid;
 
+    // 4. Honest SMS anchor check against persisted anchors
+    const rootPrefix = dossier.merkleSeal.merkleRoot.slice(0, 18).toLowerCase();
+    const storedAnchor = await engine.getSmsAnchor(rootPrefix);
+    const smsAnchorMatched = Boolean(
+      storedAnchor &&
+        storedAnchor.merkleRootPrefix.toLowerCase() === rootPrefix
+    );
+
     let overallStatus: VerificationAuditResult["overallStatus"] =
       "CRYPTOGRAPHICALLY_VERIFIED";
     let failureReason: string | undefined;
 
     if (pixelTamperDetected || !merkleCheck.ecdsaSignatureValid) {
       overallStatus = "MERKLE_ROOT_MISMATCH_PIXEL_TAMPER";
-      failureReason =
-        leafCheck.failureReason ||
-        `Recomputed Merkle Root (${merkleCheck.recomputedRoot.slice(
-          0,
-          14
-        )}…) does not match signed root. Post-capture tampering detected.`;
+      failureReason = !merkleCheck.isAccreditedObserver
+        ? "Observer ECDSA P-256 public key is not registered in the accredited observer directory."
+        : leafCheck.failureReason ||
+          `Recomputed Merkle Root (${merkleCheck.recomputedRoot.slice(
+            0,
+            14
+          )}…) does not match signed root. Post-capture tampering detected.`;
     } else if (!zkCheck.valid) {
       overallStatus = "ZK_GEOFENCE_PROOF_INVALID";
       failureReason =
+        zkCheck.reason ||
         "Groth16 proof verification failed: witness did not satisfy Polling Unit bounding box constraints.";
     }
 
     const audit: VerificationAuditResult = {
       verifiedAtIso: new Date().toISOString(),
       zkProofValid: zkCheck.valid,
+      zkPollingUnitBound: zkCheck.pollingUnitBound,
       zkVerifyTimeMs: zkCheck.verifyTimeMs,
       merkleRootValid: merkleCheck.merkleRootValid,
       ecdsaSignatureValid: merkleCheck.ecdsaSignatureValid,
       pixelTamperDetected,
       nullifierDuplicateDetected: false,
-      smsAnchorMatched: Boolean(dossier.smsAnchor?.smsPayload160?.startsWith("ZE:")),
+      smsAnchorMatched,
       overallStatus,
       failureReason,
       leafPreimagesValid: leafCheck.valid,
       transcriptBound: leafCheck.leafChecks?.["transcriptBinding"] ?? true,
-      redactedArtifactBound: leafCheck.leafChecks?.["redactedArtifactBinding"] ?? true,
+      redactedArtifactBound:
+        leafCheck.leafChecks?.["redactedArtifactBinding"] ?? true,
     };
 
     const valid = overallStatus === "CRYPTOGRAPHICALLY_VERIFIED";

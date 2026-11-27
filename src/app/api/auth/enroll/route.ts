@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createSessionToken } from "@/lib/auth/session";
+import {
+  createSessionToken,
+  isValidPublicEcdsaP256Jwk,
+} from "@/lib/auth/session";
+import { getDefaultStorageEngine } from "@/lib/server/storage-engine";
 
 const ACCREDITED_CSO_CODES: Record<
   string,
@@ -25,13 +29,25 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const mode = body?.mode as "CITIZEN_VIN" | "CSO_CODE" | undefined;
+    const publicKeyJwk = body?.publicKeyJwk as JsonWebKey | undefined;
+
+    if (!isValidPublicEcdsaP256Jwk(publicKeyJwk)) {
+      return NextResponse.json(
+        {
+          error:
+            "A valid on-device ECDSA P-256 public key JWK is required for observer enrollment (private keys are strictly rejected).",
+        },
+        { status: 400 }
+      );
+    }
+
+    const engine = getDefaultStorageEngine();
 
     if (mode === "CITIZEN_VIN") {
       const vinCommitmentHash = String(body?.vinCommitmentHash ?? "").trim();
       const rawName = String(body?.displayName ?? "").trim();
       const stayPseudonymous = Boolean(body?.stayPseudonymous);
 
-      // Strictly require a 64-char SHA-256 hex commitment; raw VIN is never sent to server
       if (!/^[a-f0-9]{64}$/i.test(vinCommitmentHash)) {
         return NextResponse.json(
           {
@@ -47,12 +63,15 @@ export async function POST(req: NextRequest) {
         stayPseudonymous || !rawName ? `Citizen Witness #${shortTag}` : rawName;
       const userId = `cit-${vinCommitmentHash.slice(0, 12).toLowerCase()}`;
 
+      engine.registerObserverPublicKey(userId, publicKeyJwk);
+
       const session = createSessionToken({
         userId,
         name,
         organization: "Citizen Witness (VIN-Committed)",
         role: "OBSERVER",
         expiresInSeconds: 3600 * 12,
+        publicKeyJwk,
       });
 
       return NextResponse.json({
@@ -98,12 +117,15 @@ export async function POST(req: NextRequest) {
         .slice(0, 16);
       const userId = `cso-${slug || "obs"}-${code.slice(-4).toLowerCase()}`;
 
+      engine.registerObserverPublicKey(userId, publicKeyJwk);
+
       const session = createSessionToken({
         userId,
         name: fullName,
         organization,
         role: "OBSERVER",
         expiresInSeconds: 3600 * 12,
+        publicKeyJwk,
       });
 
       return NextResponse.json({

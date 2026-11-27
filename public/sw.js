@@ -1,4 +1,4 @@
-const CACHE_NAME = "zeroeye-edge-v4";
+const CACHE_NAME = "zeroeye-edge-v5";
 const PRECACHE_ASSETS = [
   "/",
   "/workbench",
@@ -9,6 +9,7 @@ const PRECACHE_ASSETS = [
   "/zk/zk_location_final.zkey",
   "/zk/verification_key.json",
   "/models/zeroeye-classifier.onnx",
+  "/models/ultraface-rfb-320.onnx",
 ];
 
 self.addEventListener("install", (event) => {
@@ -53,8 +54,8 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // 1. ZK Circuit and Proving Artifacts (Cache-First)
-  if (url.pathname.startsWith("/zk/")) {
+  // 1. ZK Circuit & ONNX Model Artifacts (Cache-First for guaranteed offline field execution)
+  if (url.pathname.startsWith("/zk/") || url.pathname.startsWith("/models/")) {
     event.respondWith(
       caches.match(event.request).then(
         (cached) =>
@@ -71,7 +72,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // 2. Next.js Static Bundles & Chunks (/_next/static/*) (Network-First with Cache Fallback to prevent stale-chunk hydration mismatches)
+  // 2. Next.js Static Bundles & Chunks (Network-First with Cache Fallback)
   if (url.pathname.startsWith("/_next/static/")) {
     event.respondWith(
       fetch(event.request)
@@ -87,7 +88,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // 3. Navigation Requests (App Shell HTML /) (Network-First with Cache Fallback)
+  // 3. Navigation Requests (Network-First with Cache Fallback)
   if (
     event.request.mode === "navigate" ||
     (event.request.headers.get("accept") &&
@@ -109,18 +110,20 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // 4. Same-Origin Static Assets (manifest, icon, svg)
+  // 4. Same-Origin Static Assets
   if (url.origin === self.location.origin) {
     event.respondWith(
       caches.match(event.request).then((cached) => {
         if (cached) return cached;
-        return fetch(event.request).then((res) => {
-          if (res.status === 200) {
-            const clone = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-          }
-          return res;
-        }).catch(() => cached);
+        return fetch(event.request)
+          .then((res) => {
+            if (res.status === 200) {
+              const clone = res.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+            }
+            return res;
+          })
+          .catch(() => cached);
       })
     );
   }

@@ -10,6 +10,7 @@
     "lint": "next lint",
     "zk:setup": "node scripts/compile-zk.mjs",
     "test:zk": "node scripts/test-zk.mjs",
+    "test:dod": "node scripts/verify-dod.mjs",
     "test:full": "node scripts/test-full-dossier.mjs"
   },
   "dependencies": {

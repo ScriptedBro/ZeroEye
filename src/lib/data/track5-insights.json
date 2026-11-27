@@ -1,0 +1,228 @@
+{
+  "source": "Official #AI4Elections Track 5 Synthetic Starter Data Pack (CC BY 4.0)",
+  "privacySuppressionThresholdK": 5,
+  "pollingUnitsOverview": {
+    "totalUnits": 900,
+    "offlineOr2gUnits": 376,
+    "offlineOr2gPct": 41.8,
+    "inaccessibleVenues": 500,
+    "inaccessibleVenuePct": 55.6,
+    "noGridPowerUnits": 399,
+    "noGridPowerPct": 44.3,
+    "networkBreakdown": {
+      "4G": 298,
+      "3G": 226,
+      "2G": 210,
+      "none": 166
+    }
+  },
+  "incidentCategorySeverity": [
+    {
+      "category": "intimidation",
+      "count": 56,
+      "meanSeverity": 3.79,
+      "highSeverityCount": 56,
+      "verifiedRatePct": 62.5
+    },
+    {
+      "category": "accessibility_barrier",
+      "count": 56,
+      "meanSeverity": 3.11,
+      "highSeverityCount": 45,
+      "verifiedRatePct": 48.2
+    },
+    {
+      "category": "equipment_failure",
+      "count": 54,
+      "meanSeverity": 2.98,
+      "highSeverityCount": 41,
+      "verifiedRatePct": 59.3
+    },
+    {
+      "category": "information_gap",
+      "count": 56,
+      "meanSeverity": 1.95,
+      "highSeverityCount": 13,
+      "verifiedRatePct": 57.1
+    },
+    {
+      "category": "logistics_delay",
+      "count": 69,
+      "meanSeverity": 1.94,
+      "highSeverityCount": 16,
+      "verifiedRatePct": 53.6
+    },
+    {
+      "category": "queue_management",
+      "count": 49,
+      "meanSeverity": 0.98,
+      "highSeverityCount": 0,
+      "verifiedRatePct": 61.2
+    },
+    {
+      "category": "positive_practice",
+      "count": 60,
+      "meanSeverity": 0.25,
+      "highSeverityCount": 0,
+      "verifiedRatePct": 65.0
+    }
+  ],
+  "stateAccessibilityAndRisk": [
+    {
+      "state": "Delta",
+      "zone": "South South",
+      "incidentCount": 20,
+      "meanSeverity": 2.55,
+      "accessibilityIncidents": 2,
+      "inaccessibleVenuePct": 73.3,
+      "lowConnectivityPct": 31.1
+    },
+    {
+      "state": "Oyo",
+      "zone": "South West",
+      "incidentCount": 19,
+      "meanSeverity": 2.21,
+      "accessibilityIncidents": 1,
+      "inaccessibleVenuePct": 68.9,
+      "lowConnectivityPct": 48.9
+    },
+    {
+      "state": "Benue",
+      "zone": "North Central",
+      "incidentCount": 18,
+      "meanSeverity": 2.22,
+      "accessibilityIncidents": 3,
+      "inaccessibleVenuePct": 64.4,
+      "lowConnectivityPct": 44.4
+    },
+    {
+      "state": "Rivers",
+      "zone": "South South",
+      "incidentCount": 20,
+      "meanSeverity": 1.9,
+      "accessibilityIncidents": 5,
+      "inaccessibleVenuePct": 64.4,
+      "lowConnectivityPct": 42.2
+    },
+    {
+      "state": "Ogun",
+      "zone": "South West",
+      "incidentCount": 21,
+      "meanSeverity": 1.57,
+      "accessibilityIncidents": 2,
+      "inaccessibleVenuePct": 64.4,
+      "lowConnectivityPct": 44.4
+    },
+    {
+      "state": "Borno",
+      "zone": "North East",
+      "incidentCount": 15,
+      "meanSeverity": 2.07,
+      "accessibilityIncidents": 2,
+      "inaccessibleVenuePct": 60.0,
+      "lowConnectivityPct": 40.0
+    },
+    {
+      "state": "Enugu",
+      "zone": "South East",
+      "incidentCount": 15,
+      "meanSeverity": 1.93,
+      "accessibilityIncidents": 1,
+      "inaccessibleVenuePct": 60.0,
+      "lowConnectivityPct": 37.8
+    },
+    {
+      "state": "Kano",
+      "zone": "North West",
+      "incidentCount": 12,
+      "meanSeverity": 2.0,
+      "accessibilityIncidents": 0,
+      "inaccessibleVenuePct": 57.8,
+      "lowConnectivityPct": 51.1
+    },
+    {
+      "state": "Adamawa",
+      "zone": "North East",
+      "incidentCount": 12,
+      "meanSeverity": 1.25,
+      "accessibilityIncidents": 0,
+      "inaccessibleVenuePct": 57.8,
+      "lowConnectivityPct": 42.2
+    },
+    {
+      "state": "Kwara",
+      "zone": "North Central",
+      "incidentCount": 20,
+      "meanSeverity": 2.25,
+      "accessibilityIncidents": 2,
+      "inaccessibleVenuePct": 55.6,
+      "lowConnectivityPct": 35.6
+    },
+    {
+      "state": "Sokoto",
+      "zone": "North West",
+      "incidentCount": 13,
+      "meanSeverity": 2.08,
+      "accessibilityIncidents": 2,
+      "inaccessibleVenuePct": 55.6,
+      "lowConnectivityPct": 42.2
+    },
+    {
+      "state": "Bauchi",
+      "zone": "North East",
+      "incidentCount": 26,
+      "meanSeverity": 2.58,
+      "accessibilityIncidents": 7,
+      "inaccessibleVenuePct": 53.3,
+      "lowConnectivityPct": 42.2
+    }
+  ],
+  "logisticsModel": {
+    "modelType": "GradientBoostingRegressor (5-fold CV)",
+    "deliveriesEvaluated": 300,
+    "cvR2": 0.705,
+    "cvMaeHours": 0.754,
+    "featureImportances": [
+      {
+        "feature": "settlement_urban",
+        "importance": 0.631
+      },
+      {
+        "feature": "distance_km",
+        "importance": 0.326
+      },
+      {
+        "feature": "dispatch_hour",
+        "importance": 0.026
+      },
+      {
+        "feature": "vehicle_truck",
+        "importance": 0.008
+      },
+      {
+        "feature": "vehicle_motorcycle",
+        "importance": 0.006
+      },
+      {
+        "feature": "vehicle_bus",
+        "importance": 0.003
+      }
+    ],
+    "bySettlement": [
+      {
+        "settlement": "rural",
+        "deliveries": 153,
+        "meanTransitHours": 4.06,
+        "p90TransitHours": 5.98,
+        "incompleteMaterialsPct": 11.8
+      },
+      {
+        "settlement": "urban",
+        "deliveries": 147,
+        "meanTransitHours": 1.19,
+        "p90TransitHours": 2.3,
+        "incompleteMaterialsPct": 6.1
+      }
+    ]
+  }
+}

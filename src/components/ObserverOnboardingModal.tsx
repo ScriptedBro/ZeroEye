@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { AuthSession, PollingUnit } from "@/types/zeroeye";
 import { sha256Hex } from "@/lib/crypto/merkle-seal";
+import { getOrCreateDeviceSigningKey } from "@/lib/crypto/device-keys";
 import { PollingUnitSelector } from "./PollingUnitSelector";
 import {
   BadgeCheck,
@@ -165,6 +166,8 @@ export function ObserverOnboardingModal({
     try {
       // Hash VIN strictly on-device — raw VIN & PVC image NEVER leave this browser
       const vinCommitmentHash = await sha256Hex(`ZEROEYE_VIN_V1:${cleaned}`);
+      // Generate non-extractable WebCrypto ECDSA P-256 device keypair; send ONLY public JWK
+      const deviceKey = await getOrCreateDeviceSigningKey("observer_ecdsa_device_key");
       const res = await fetch("/api/auth/enroll", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -173,6 +176,7 @@ export function ObserverOnboardingModal({
           vinCommitmentHash,
           displayName: citizenName.trim(),
           stayPseudonymous,
+          publicKeyJwk: deviceKey.publicKeyJwk,
         }),
       });
       const data = await res.json();
@@ -207,6 +211,7 @@ export function ObserverOnboardingModal({
 
     setIsEnrolling(true);
     try {
+      const deviceKey = await getOrCreateDeviceSigningKey("observer_ecdsa_device_key");
       const res = await fetch("/api/auth/enroll", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -215,6 +220,7 @@ export function ObserverOnboardingModal({
           fullName: csoFullName.trim(),
           organization: csoOrg.trim(),
           accreditationCode: csoCode.trim(),
+          publicKeyJwk: deviceKey.publicKeyJwk,
         }),
       });
       const data = await res.json();

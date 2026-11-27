@@ -1,0 +1,328 @@
+{
+  "model_name": "zeroeye-track5-triage-onnx",
+  "version": "2.0.0",
+  "onnx_file": "public/models/zeroeye-classifier.onnx",
+  "onnx_size_bytes": 87072,
+  "feature_dim": 3603,
+  "learned_parameters": 21624,
+  "confidence_abstention_threshold": 0.65,
+  "leakage_overlap_count": 0,
+  "dataset_summary": {
+    "official_track5_synthetic_rows": 400,
+    "multilingual_train_rows": 110,
+    "multilingual_heldout_ood_rows": 35,
+    "languages": [
+      "Code-Switched",
+      "English",
+      "Hausa",
+      "Igbo",
+      "Nigerian Pidgin",
+      "Yoruba"
+    ]
+  },
+  "benchmark_a_official_track5_7class_5fold_cv": {
+    "n": 400,
+    "accuracy": 1.0,
+    "macro_f1": 1.0,
+    "severity_mae": 0.5255,
+    "severity_rmse": 0.6615,
+    "severity_r2": 0.7478,
+    "note": "Official incident_reports_synthetic.csv uses templated English sentences; OOD multilingual evaluation in Benchmark B measures real-world generalization."
+  },
+  "benchmark_b_zeroeye_5class_combined_5fold_cv": {
+    "n": 510,
+    "accuracy": 0.9294,
+    "macro_f1": 0.9283
+  },
+  "benchmark_c_heldout_ood_multilingual_test": {
+    "n": 35,
+    "onnx_model": {
+      "accuracy": 0.8571,
+      "macro_f1": 0.8548,
+      "severity_mae": 0.5093,
+      "abstention_rate": 0.3714
+    },
+    "keyword_rule_baseline": {
+      "accuracy": 0.8,
+      "macro_f1": 0.8147
+    },
+    "per_language": {
+      "Code-Switched": {
+        "n": 5,
+        "onnx_accuracy": 1.0,
+        "onnx_macro_f1": 1.0,
+        "keyword_baseline_accuracy": 1.0,
+        "mean_confidence": 0.896
+      },
+      "English": {
+        "n": 7,
+        "onnx_accuracy": 0.714,
+        "onnx_macro_f1": 0.693,
+        "keyword_baseline_accuracy": 0.429,
+        "mean_confidence": 0.546
+      },
+      "Hausa": {
+        "n": 6,
+        "onnx_accuracy": 0.833,
+        "onnx_macro_f1": 0.867,
+        "keyword_baseline_accuracy": 0.833,
+        "mean_confidence": 0.654
+      },
+      "Igbo": {
+        "n": 5,
+        "onnx_accuracy": 1.0,
+        "onnx_macro_f1": 1.0,
+        "keyword_baseline_accuracy": 1.0,
+        "mean_confidence": 0.844
+      },
+      "Nigerian Pidgin": {
+        "n": 6,
+        "onnx_accuracy": 0.667,
+        "onnx_macro_f1": 0.6,
+        "keyword_baseline_accuracy": 0.667,
+        "mean_confidence": 0.608
+      },
+      "Yoruba": {
+        "n": 6,
+        "onnx_accuracy": 1.0,
+        "onnx_macro_f1": 1.0,
+        "keyword_baseline_accuracy": 1.0,
+        "mean_confidence": 0.729
+      }
+    },
+    "per_class": {
+      "EC8A_Posted_Clean": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 7
+      },
+      "Logistics_Delay": {
+        "precision": 1.0,
+        "recall": 0.571,
+        "f1": 0.727,
+        "support": 7
+      },
+      "BVAS_Technical_Issue": {
+        "precision": 1.0,
+        "recall": 0.857,
+        "f1": 0.923,
+        "support": 7
+      },
+      "Crowd_Disruption": {
+        "precision": 0.75,
+        "recall": 0.857,
+        "f1": 0.8,
+        "support": 7
+      },
+      "Accessibility_Barrier": {
+        "precision": 0.7,
+        "recall": 1.0,
+        "f1": 0.824,
+        "support": 7
+      }
+    },
+    "confusion_matrix_labels": [
+      "EC8A_Posted_Clean",
+      "Logistics_Delay",
+      "BVAS_Technical_Issue",
+      "Crowd_Disruption",
+      "Accessibility_Barrier"
+    ],
+    "confusion_matrix": [
+      [
+        7,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        4,
+        0,
+        2,
+        1
+      ],
+      [
+        0,
+        0,
+        6,
+        0,
+        1
+      ],
+      [
+        0,
+        0,
+        0,
+        6,
+        1
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        7
+      ]
+    ],
+    "failure_and_abstention_cases": [
+      {
+        "id": "ML-202",
+        "language": "English",
+        "text": "Voting did not start at 8:30 AM because ballot booklets were still at the ward collation center.",
+        "true_category": "Logistics_Delay",
+        "predicted_category": "Accessibility_Barrier",
+        "confidence": 0.384,
+        "true_severity": 2,
+        "predicted_severity": 2.43,
+        "routed_to_manual_review": true,
+        "error_type": "misclassification"
+      },
+      {
+        "id": "ML-204",
+        "language": "English",
+        "text": "Rowdy youths pushed through the barrier threatening voters and trying to take the ballot box.",
+        "true_category": "Crowd_Disruption",
+        "predicted_category": "Crowd_Disruption",
+        "confidence": 0.324,
+        "true_severity": 4,
+        "predicted_severity": 2.57,
+        "routed_to_manual_review": true,
+        "error_type": "low_confidence_abstention"
+      },
+      {
+        "id": "ML-205",
+        "language": "English",
+        "text": "A voter using crutches struggled because the polling booth was set up behind tall concrete stairs.",
+        "true_category": "Accessibility_Barrier",
+        "predicted_category": "Accessibility_Barrier",
+        "confidence": 0.505,
+        "true_severity": 3,
+        "predicted_severity": 2.3,
+        "routed_to_manual_review": true,
+        "error_type": "low_confidence_abstention"
+      },
+      {
+        "id": "ML-207",
+        "language": "Nigerian Pidgin",
+        "text": "Half past nine don pass, INEC people never carry ballot box come this ward.",
+        "true_category": "Logistics_Delay",
+        "predicted_category": "Crowd_Disruption",
+        "confidence": 0.386,
+        "true_severity": 2,
+        "predicted_severity": 2.79,
+        "routed_to_manual_review": true,
+        "error_type": "misclassification"
+      },
+      {
+        "id": "ML-209",
+        "language": "Nigerian Pidgin",
+        "text": "Thugs rush inside polling ground dey scatter chairs and shout make voters go house.",
+        "true_category": "Crowd_Disruption",
+        "predicted_category": "Crowd_Disruption",
+        "confidence": 0.396,
+        "true_severity": 4,
+        "predicted_severity": 2.79,
+        "routed_to_manual_review": true,
+        "error_type": "low_confidence_abstention"
+      },
+      {
+        "id": "ML-212",
+        "language": "Hausa",
+        "text": "Har karfe goma babu jami'an zabe da kayan aiki a wannan rumfa.",
+        "true_category": "Logistics_Delay",
+        "predicted_category": "Logistics_Delay",
+        "confidence": 0.641,
+        "true_severity": 2,
+        "predicted_severity": 1.67,
+        "routed_to_manual_review": true,
+        "error_type": "low_confidence_abstention"
+      },
+      {
+        "id": "ML-214",
+        "language": "Hausa",
+        "text": "Bata-gari sun yi kokarin kwacen akwatin zabe da kawo hargitsi a rumfar.",
+        "true_category": "Crowd_Disruption",
+        "predicted_category": "Crowd_Disruption",
+        "confidence": 0.61,
+        "true_severity": 4,
+        "predicted_severity": 3.64,
+        "routed_to_manual_review": true,
+        "error_type": "low_confidence_abstention"
+      },
+      {
+        "id": "ML-215",
+        "language": "Hausa",
+        "text": "Masu bukata ta musamman sun kasa hawa matakala zuwa inda akwatin zabe yake.",
+        "true_category": "Accessibility_Barrier",
+        "predicted_category": "Accessibility_Barrier",
+        "confidence": 0.475,
+        "true_severity": 3,
+        "predicted_severity": 2.85,
+        "routed_to_manual_review": true,
+        "error_type": "low_confidence_abstention"
+      },
+      {
+        "id": "ML-220",
+        "language": "Yoruba",
+        "text": "Awon alabo ara ati agbalagba ko le gun ategun giga lo si ibi ibo.",
+        "true_category": "Accessibility_Barrier",
+        "predicted_category": "Accessibility_Barrier",
+        "confidence": 0.555,
+        "true_severity": 3,
+        "predicted_severity": 2.28,
+        "routed_to_manual_review": true,
+        "error_type": "low_confidence_abstention"
+      },
+      {
+        "id": "ML-231",
+        "language": "English",
+        "text": "The sun is very hot and nothing has happened yet since morning.",
+        "true_category": "Logistics_Delay",
+        "predicted_category": "Crowd_Disruption",
+        "confidence": 0.322,
+        "true_severity": 2,
+        "predicted_severity": 2.26,
+        "routed_to_manual_review": true,
+        "error_type": "misclassification"
+      },
+      {
+        "id": "ML-233",
+        "language": "Nigerian Pidgin",
+        "text": "Dis small tablet wey dem hold no dey respond when person put hand.",
+        "true_category": "BVAS_Technical_Issue",
+        "predicted_category": "Accessibility_Barrier",
+        "confidence": 0.298,
+        "true_severity": 2,
+        "predicted_severity": 2.53,
+        "routed_to_manual_review": true,
+        "error_type": "misclassification"
+      },
+      {
+        "id": "ML-234",
+        "language": "Hausa",
+        "text": "Murya ta yi zafi a layi tsakanin matasa amma ba a kai ga duka ba.",
+        "true_category": "Crowd_Disruption",
+        "predicted_category": "Accessibility_Barrier",
+        "confidence": 0.284,
+        "true_severity": 3,
+        "predicted_severity": 2.09,
+        "routed_to_manual_review": true,
+        "error_type": "misclassification"
+      },
+      {
+        "id": "ML-235",
+        "language": "Yoruba",
+        "text": "Gbogbo eniyan duro jeje won si n se eto won bi o ti to.",
+        "true_category": "EC8A_Posted_Clean",
+        "predicted_category": "EC8A_Posted_Clean",
+        "confidence": 0.309,
+        "true_severity": 1,
+        "predicted_severity": 1.52,
+        "routed_to_manual_review": true,
+        "error_type": "low_confidence_abstention"
+      }
+    ]
+  }
+}

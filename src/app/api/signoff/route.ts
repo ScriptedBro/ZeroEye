@@ -6,8 +6,8 @@ import { SupervisorSignOff } from "@/types/zeroeye";
 export async function POST(req: NextRequest) {
   try {
     const session = verifyRequestAuth(req);
-    const check = checkRoleAllowed(session, ["SUPERVISOR", "ADMIN"]);
-    if (!check.allowed) {
+    const check = checkRoleAllowed(session, ["SUPERVISOR"]);
+    if (!check.allowed || !session) {
       return NextResponse.json(
         { error: check.error },
         { status: check.status }
@@ -25,8 +25,21 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Strictly bind sign-off identity to the HMAC-authenticated supervisor session
+    if (body.signOff.supervisorId !== session.userId) {
+      return NextResponse.json(
+        {
+          error: `Identity mismatch: authenticated supervisor (${session.userId}) cannot submit a sign-off for ${body.signOff.supervisorId}.`,
+        },
+        { status: 403 }
+      );
+    }
+
     const signOff: SupervisorSignOff = {
       ...body.signOff,
+      supervisorId: session.userId,
+      supervisorName: session.name,
+      organization: session.organization,
       signedAtIso: body.signOff.signedAtIso || new Date().toISOString(),
     };
 

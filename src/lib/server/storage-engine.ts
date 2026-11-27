@@ -5,12 +5,11 @@ import {
   SupervisorSignOff,
   ZeroEyeDossier,
 } from "@/types/zeroeye";
-import { verifySupervisorSignOff } from "@/lib/auth/session";
+import {
+  isValidPublicEcdsaP256Jwk,
+  verifySupervisorSignOff,
+} from "@/lib/auth/session";
 
-/**
- * Interface contract for ZeroEye Durable Server Storage Engine.
- * Specifications: PROJECT.md § 3 / ORIGINAL_REQUEST.md § R3.
- */
 export interface DurableStorageEngine {
   getDossier(id: string): Promise<ZeroEyeDossier | null>;
   listDossiers(): Promise<ZeroEyeDossier[]>;
@@ -30,18 +29,20 @@ export interface DurableStorageEngine {
     dossierId: string,
     signOff: SupervisorSignOff
   ): Promise<ZeroEyeDossier>;
+  registerObserverPublicKey(userId: string, pubKeyJwk: JsonWebKey): void;
+  isRegisteredObserverPublicKey(pubKeyJwk: JsonWebKey): boolean;
+  registerSupervisorPublicKey(supervisorId: string, pubKeyJwk: JsonWebKey): void;
+  getSupervisorPublicKey(supervisorId: string): JsonWebKey | null;
 }
 
-/**
- * Robust file-backed storage engine with atomic writes and crash-consistency.
- * Survives server process restarts, container reboots, and worker recycles.
- */
 export class FileBackedDurableStorageEngine implements DurableStorageEngine {
   readonly filePath: string;
   private state: {
     dossiers: Record<string, ZeroEyeDossier>;
     smsAnchors: Record<string, SMSHeartbeatAnchor>;
     usedNullifiers: Record<string, string>; // `${epochId}:${nullifier}` -> dossierId
+    registeredObserverKeys: Record<string, JsonWebKey>; // userId -> public ECDSA P-256 JWK (never private)
+    registeredSupervisorKeys: Record<string, JsonWebKey>; // supervisorId -> public ECDSA P-256 JWK
     seeded: boolean;
   };
 
@@ -54,6 +55,8 @@ export class FileBackedDurableStorageEngine implements DurableStorageEngine {
       dossiers: {},
       smsAnchors: {},
       usedNullifiers: {},
+      registeredObserverKeys: {},
+      registeredSupervisorKeys: {},
       seeded: false,
     };
     this._ensureDir();
@@ -78,7 +81,10 @@ export class FileBackedDurableStorageEngine implements DurableStorageEngine {
           dossiers: parsed.dossiers || {},
           smsAnchors: parsed.smsAnchors || {},
           usedNullifiers: parsed.usedNullifiers || {},
-          seeded: parsed.seeded ?? Object.keys(parsed.dossiers || {}).length > 0,
+          registeredObserverKeys: parsed.registeredObserverKeys || {},
+          registeredSupervisorKeys: parsed.registeredSupervisorKeys || {},
+          seeded:
+            parsed.seeded ?? Object.keys(parsed.dossiers || {}).length > 0,
         };
       } catch (err) {
         console.error("Failed to load store file:", err);
@@ -88,7 +94,9 @@ export class FileBackedDurableStorageEngine implements DurableStorageEngine {
 
   private _save() {
     this._ensureDir();
-    const tmp = `${this.filePath}.tmp.${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    const tmp = `${this.filePath}.tmp.${Date.now()}_${Math.random()
+      .toString(36)
+      .slice(2)}`;
     fs.writeFileSync(tmp, JSON.stringify(this.state, null, 2), "utf-8");
     fs.renameSync(tmp, this.filePath);
   }
@@ -101,6 +109,51 @@ export class FileBackedDurableStorageEngine implements DurableStorageEngine {
   setSeeded(val: boolean) {
     this.state.seeded = val;
     this._save();
+  }
+
+  registerObserverPublicKey(userId: string, pubKeyJwk: JsonWebKey): void {
+    if (!isValidPublicEcdsaP256Jwk(pubKeyJwk)) {
+      throw new Error("Invalid public ECDSA P-256 JWK (private keys rejected).");
+    }
+    this._load();
+    this.state.registeredObserverKeys[userId] = {
+      kty: "EC",
+      crv: "P-256",
+      x: pubKeyJwk.x,
+      y: pubKeyJwk.y,
+      ext: true,
+      key_ops: ["verify"],
+    };
+    this._save();
+  }
+
+  isRegisteredObserverPublicKey(pubKeyJwk: JsonWebKey): boolean {
+    if (!isValidPublicEcdsaP256Jwk(pubKeyJwk)) return false;
+    this._load();
+    return Object.values(this.state.registeredObserverKeys).some(
+      (k) => k.x === pubKeyJwk.x && k.y === pubKeyJwk.y
+    );
+  }
+
+  registerSupervisorPublicKey(supervisorId: string, pubKeyJwk: JsonWebKey): void {
+    if (!isValidPublicEcdsaP256Jwk(pubKeyJwk)) {
+      throw new Error("Invalid supervisor public ECDSA P-256 JWK.");
+    }
+    this._load();
+    this.state.registeredSupervisorKeys[supervisorId] = {
+      kty: "EC",
+      crv: "P-256",
+      x: pubKeyJwk.x,
+      y: pubKeyJwk.y,
+      ext: true,
+      key_ops: ["verify"],
+    };
+    this._save();
+  }
+
+  getSupervisorPublicKey(supervisorId: string): JsonWebKey | null {
+    this._load();
+    return this.state.registeredSupervisorKeys[supervisorId] || null;
   }
 
   async getDossier(id: string): Promise<ZeroEyeDossier | null> {
@@ -199,7 +252,7 @@ export class FileBackedDurableStorageEngine implements DurableStorageEngine {
     this._load();
     const key = `${epochId}:${nullifier}`;
     if (this.state.usedNullifiers[key]) {
-      return false; // Already exists in this epoch
+      return false;
     }
     this.state.usedNullifiers[key] = dossierId;
     this._save();
@@ -217,7 +270,6 @@ export class FileBackedDurableStorageEngine implements DurableStorageEngine {
     }
 
     const signOffs = dossier.supervisorSignOffs || [];
-    // Reject duplicate supervisor
     const isDuplicate = signOffs.some(
       (s) =>
         s.supervisorId === signOff.supervisorId ||
@@ -233,20 +285,39 @@ export class FileBackedDurableStorageEngine implements DurableStorageEngine {
       throw err;
     }
 
-    // Verify cryptographic signature if present
-    if (signOff.publicKeyJwk && signOff.signatureHex) {
-      const isValid = await verifySupervisorSignOff(
-        signOff,
-        dossier.id,
-        dossier.merkleSeal?.merkleRoot || ""
+    // Require cryptographic ECDSA P-256 signature bound to registered supervisor public key
+    if (!signOff.publicKeyJwk || !signOff.signatureHex) {
+      const err = new Error(
+        "Cryptographic ECDSA P-256 signature and public key are mandatory for supervisor sign-off."
       );
-      if (!isValid) {
-        const err = new Error(
-          "Supervisor signature failed cryptographic ECDSA verification."
-        );
-        (err as { status?: number }).status = 400;
-        throw err;
-      }
+      (err as { status?: number }).status = 400;
+      throw err;
+    }
+
+    const registeredPub = this.state.registeredSupervisorKeys[signOff.supervisorId];
+    if (
+      registeredPub &&
+      (registeredPub.x !== signOff.publicKeyJwk.x ||
+        registeredPub.y !== signOff.publicKeyJwk.y)
+    ) {
+      const err = new Error(
+        "Supervisor public key does not match the registered accredited key for this session."
+      );
+      (err as { status?: number }).status = 403;
+      throw err;
+    }
+
+    const isValid = await verifySupervisorSignOff(
+      signOff,
+      dossier.id,
+      dossier.merkleSeal?.merkleRoot || ""
+    );
+    if (!isValid) {
+      const err = new Error(
+        "Supervisor signature failed cryptographic ECDSA verification."
+      );
+      (err as { status?: number }).status = 400;
+      throw err;
     }
 
     const nextSignOffs = [...signOffs, signOff];
@@ -279,14 +350,14 @@ export class FileBackedDurableStorageEngine implements DurableStorageEngine {
   }
 }
 
-// Global singleton for server runtime (re-used across API routes in same node process)
 const globalForStorage = globalThis as unknown as {
   __zeroEyeStorageEngine?: FileBackedDurableStorageEngine;
 };
 
 export function getDefaultStorageEngine(): FileBackedDurableStorageEngine {
   if (!globalForStorage.__zeroEyeStorageEngine) {
-    globalForStorage.__zeroEyeStorageEngine = new FileBackedDurableStorageEngine();
+    globalForStorage.__zeroEyeStorageEngine =
+      new FileBackedDurableStorageEngine();
   }
   return globalForStorage.__zeroEyeStorageEngine;
 }
