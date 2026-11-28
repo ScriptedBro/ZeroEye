@@ -213,21 +213,21 @@ export function ObserverOnboardingModal({
       ref={dialogRef}
       id="observer-onboarding-dialog"
       aria-labelledby="onboarding-dialog-title"
-      className="m-auto w-full max-w-2xl rounded-lg border border-[#DCE3EE] bg-white p-0 text-[#0F172A] shadow-xl"
+      className="m-auto w-full max-w-2xl border-2 border-[#16241d] bg-[#fbf9f3] p-0 text-[#16241d] shadow-[6px_6px_0_#16241d]"
     >
-      <div className="flex items-center justify-between gap-3 border-b border-[#DCE3EE] bg-[#F5F7FA] px-5 py-4">
+      <div className="flex items-center justify-between gap-3 border-b-2 border-[#16241d] bg-[#f3eee2] px-5 py-4">
         <div>
           <div className="flex items-center gap-2">
-            <span className="tabular-mono rounded border border-[#1E40AF]/25 bg-[#EFF6FF] px-2 py-0.5 text-xs font-semibold text-[#1E40AF]">
-              Step {step} of 3
+            <span className="tabular-mono border-2 border-[#16241d] bg-[#f1cf4a] px-2 py-0.5 text-xs font-bold text-[#16241d]">
+              STEP {step} OF 3
             </span>
-            <span className="text-xs font-medium text-[#526077]">
+            <span className="tabular-mono text-xs font-semibold text-[#4a5b52] uppercase">
               Observer Pre-Flight Check
             </span>
           </div>
           <h2
             id="onboarding-dialog-title"
-            className="font-editorial mt-1 text-lg font-semibold text-[#0F172A]"
+            className="font-editorial mt-1 text-xl font-bold text-[#16241d]"
           >
             {step === 1 && "Start Anonymously & Choose Polling Unit"}
             {step === 2 && "Check Camera, Location & Sensors"}
@@ -239,18 +239,18 @@ export function ObserverOnboardingModal({
           type="button"
           onClick={onClose}
           aria-label="Close pre-flight check"
-          className="flex min-h-11 min-w-11 items-center justify-center rounded-md border border-[#DCE3EE] bg-white text-[#334155] transition-colors hover:bg-[#EDF1F7] hover:text-[#0F172A]"
+          className="btn-tactile-paper flex min-h-11 min-w-11 items-center justify-center"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
 
-      <div className="grid grid-cols-3 gap-1 bg-[#EDF1F7] px-5 py-2">
+      <div className="grid grid-cols-3 gap-1.5 border-b-2 border-[#16241d] bg-[#efe9dc] px-5 py-2.5">
         {[1, 2, 3].map((s) => (
           <div
             key={s}
-            className={`h-1.5 rounded-full transition-colors ${
-              s <= step ? "bg-[#1E40AF]" : "bg-[#DCE3EE]"
+            className={`h-2 border border-[#16241d] transition-colors ${
+              s <= step ? "bg-[#116a43]" : "bg-[#fbf9f3]"
             }`}
           />
         ))}
@@ -260,46 +260,46 @@ export function ObserverOnboardingModal({
         {step === 1 && (
           <div className="space-y-5">
             {!showEnrollForm && authSession ? (
-              <div className="rounded-md border border-[#6EE7B7] bg-[#ECFDF5] p-4">
+              <div className="border-2 border-[#116a43] bg-[#e7f4ec] p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <div className="flex items-center gap-1.5 text-xs font-semibold text-[#0F6E4B]">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-[#116a43]">
                       <ShieldCheck className="h-4 w-4" aria-hidden="true" />
                       <span>Active Observer Session</span>
                     </div>
-                    <div className="mt-1 text-sm font-semibold text-[#0F172A]">
+                    <div className="mt-1 text-sm font-bold text-[#16241d]">
                       {authSession.name}
                     </div>
-                    <div className="text-xs text-[#334155]">
+                    <div className="text-xs text-[#4a5b52]">
                       {authSession.organization}
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={() => setShowEnrollForm(true)}
-                    className="min-h-11 rounded-md border border-[#0F6E4B]/30 bg-white px-3 py-1.5 text-xs font-semibold text-[#0F6E4B] hover:bg-[#F5F7FA]"
+                    className="btn-tactile-paper min-h-10 px-3 py-1.5 text-xs"
                   >
                     Switch Mode
                   </button>
                 </div>
               </div>
             ) : (
-              <div className="rounded-lg border border-[#DCE3EE] bg-[#F5F7FA] p-4">
+              <div className="border-2 border-[#16241d] bg-[#f3eee2] p-4">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                  <div className="text-sm font-semibold text-[#0F172A]">
+                  <div className="text-sm font-bold text-[#16241d]">
                     Choose Observer Mode
                   </div>
-                  <div className="inline-flex rounded-md border border-[#DCE3EE] bg-white p-0.5">
+                  <div className="inline-flex border-2 border-[#16241d] bg-[#fbf9f3] p-0.5">
                     <button
                       type="button"
                       onClick={() => {
                         setEnrollTab("ANONYMOUS_DEVICE");
                         setEnrollError(null);
                       }}
-                      className={`min-h-11 rounded px-3 py-1.5 text-xs font-semibold transition-colors ${
+                      className={`min-h-10 px-3 py-1.5 text-xs font-bold transition-colors ${
                         enrollTab === "ANONYMOUS_DEVICE"
-                          ? "bg-[#1E40AF] text-white"
-                          : "text-[#334155] hover:bg-[#F5F7FA]"
+                          ? "bg-[#16241d] text-[#f1cf4a]"
+                          : "text-[#4a5b52] hover:text-[#16241d]"
                       }`}
                     >
                       Anonymous (Default)
@@ -310,10 +310,10 @@ export function ObserverOnboardingModal({
                         setEnrollTab("CSO_CODE");
                         setEnrollError(null);
                       }}
-                      className={`min-h-11 rounded px-3 py-1.5 text-xs font-semibold transition-colors ${
+                      className={`min-h-10 px-3 py-1.5 text-xs font-bold transition-colors ${
                         enrollTab === "CSO_CODE"
-                          ? "bg-[#1E40AF] text-white"
-                          : "text-[#334155] hover:bg-[#F5F7FA]"
+                          ? "bg-[#16241d] text-[#f1cf4a]"
+                          : "text-[#4a5b52] hover:text-[#16241d]"
                       }`}
                     >
                       CSO Code (Optional)
@@ -323,9 +323,9 @@ export function ObserverOnboardingModal({
 
                 {enrollTab === "ANONYMOUS_DEVICE" ? (
                   <div className="space-y-3">
-                    <div className="flex items-start gap-2 rounded-md border border-[#93C5FD] bg-[#EFF6FF] p-3 text-xs leading-relaxed text-[#1E3A8A]">
+                    <div className="flex items-start gap-2.5 border-2 border-[#116a43] bg-[#e7f4ec] p-3 text-xs leading-relaxed text-[#16241d]">
                       <Lock
-                        className="mt-0.5 h-4 w-4 shrink-0"
+                        className="mt-0.5 h-4 w-4 shrink-0 text-[#116a43]"
                         aria-hidden="true"
                       />
                       <span>
@@ -339,7 +339,7 @@ export function ObserverOnboardingModal({
                     <div>
                       <label
                         htmlFor="anon-alias-input"
-                        className="mb-1 block text-xs font-semibold text-[#0F172A]"
+                        className="mb-1 block text-xs font-bold text-[#16241d]"
                       >
                         Optional Nickname (Leave blank to stay fully anonymous)
                       </label>
@@ -350,14 +350,14 @@ export function ObserverOnboardingModal({
                         value={optionalAlias}
                         onChange={(e) => setOptionalAlias(e.target.value)}
                         placeholder="Leave blank for Anonymous Observer"
-                        className="min-h-11 w-full rounded-md border border-[#8A99AD] bg-white px-3 py-2 text-sm text-[#0F172A] placeholder-[#526077]"
+                        className="min-h-11 w-full border-2 border-[#16241d] bg-white px-3 py-2 text-sm text-[#16241d] placeholder-[#4a5b52]"
                       />
                     </div>
 
                     {enrollError && (
                       <p
                         role="alert"
-                        className="rounded-md border border-[#FCA5A5] bg-[#FEF2F2] px-3 py-2 text-xs font-medium text-[#B91C1C]"
+                        className="border-2 border-[#b82522] bg-[#fdeceb] px-3 py-2 text-xs font-semibold text-[#b82522]"
                       >
                         {enrollError}
                       </p>
@@ -367,7 +367,7 @@ export function ObserverOnboardingModal({
                       type="button"
                       onClick={handleEnrollAnonymous}
                       disabled={isEnrolling}
-                      className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-md bg-[#1E40AF] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#1E3A8A] disabled:opacity-50"
+                      className="btn-tactile-primary flex min-h-12 w-full items-center justify-center gap-1.5 px-4 py-2.5 text-sm disabled:opacity-50"
                     >
                       <ShieldCheck className="h-4 w-4" aria-hidden="true" />
                       <span>
@@ -383,7 +383,7 @@ export function ObserverOnboardingModal({
                       <div>
                         <label
                           htmlFor="cso-name-input"
-                          className="mb-1 block text-xs font-semibold text-[#0F172A]"
+                          className="mb-1 block text-xs font-bold text-[#16241d]"
                         >
                           Observer Name or Alias
                         </label>
@@ -393,13 +393,13 @@ export function ObserverOnboardingModal({
                           value={csoFullName}
                           onChange={(e) => setCsoFullName(e.target.value)}
                           placeholder="e.g. Aisha Mohammed"
-                          className="min-h-11 w-full rounded-md border border-[#8A99AD] bg-white px-3 py-2 text-sm text-[#0F172A] placeholder-[#526077]"
+                          className="min-h-11 w-full border-2 border-[#16241d] bg-white px-3 py-2 text-sm text-[#16241d] placeholder-[#4a5b52]"
                         />
                       </div>
                       <div>
                         <label
                           htmlFor="cso-code-input"
-                          className="mb-1 block text-xs font-semibold text-[#0F172A]"
+                          className="mb-1 block text-xs font-bold text-[#16241d]"
                         >
                           CSO Accreditation Code
                         </label>
@@ -411,7 +411,7 @@ export function ObserverOnboardingModal({
                           value={csoCode}
                           onChange={(e) => setCsoCode(e.target.value)}
                           placeholder="e.g. ZE-YIAGA-2026"
-                          className="tabular-mono min-h-11 w-full rounded-md border border-[#8A99AD] bg-white px-3 py-2 text-sm text-[#0F172A] placeholder-[#526077]"
+                          className="tabular-mono min-h-11 w-full border-2 border-[#16241d] bg-white px-3 py-2 text-sm text-[#16241d] placeholder-[#4a5b52]"
                         />
                       </div>
                     </div>
@@ -419,7 +419,7 @@ export function ObserverOnboardingModal({
                     <div>
                       <label
                         htmlFor="cso-org-input"
-                        className="mb-1 block text-xs font-semibold text-[#0F172A]"
+                        className="mb-1 block text-xs font-bold text-[#16241d]"
                       >
                         CSO / Observer Mission (Optional)
                       </label>
@@ -429,14 +429,14 @@ export function ObserverOnboardingModal({
                         value={csoOrg}
                         onChange={(e) => setCsoOrg(e.target.value)}
                         placeholder="Yiaga Africa, CLEEN Foundation, TMG…"
-                        className="min-h-11 w-full rounded-md border border-[#8A99AD] bg-white px-3 py-2 text-sm text-[#0F172A] placeholder-[#526077]"
+                        className="min-h-11 w-full border-2 border-[#16241d] bg-white px-3 py-2 text-sm text-[#16241d] placeholder-[#4a5b52]"
                       />
                     </div>
 
                     {enrollError && (
                       <p
                         role="alert"
-                        className="rounded-md border border-[#FCA5A5] bg-[#FEF2F2] px-3 py-2 text-xs font-medium text-[#B91C1C]"
+                        className="border-2 border-[#b82522] bg-[#fdeceb] px-3 py-2 text-xs font-semibold text-[#b82522]"
                       >
                         {enrollError}
                       </p>
@@ -446,7 +446,7 @@ export function ObserverOnboardingModal({
                       type="button"
                       onClick={handleEnrollCsoCode}
                       disabled={isEnrolling}
-                      className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-md bg-[#1E40AF] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#1E3A8A] disabled:opacity-50"
+                      className="btn-tactile-primary flex min-h-12 w-full items-center justify-center gap-1.5 px-4 py-2.5 text-sm disabled:opacity-50"
                     >
                       <BadgeCheck className="h-4 w-4" aria-hidden="true" />
                       <span>
@@ -460,17 +460,17 @@ export function ObserverOnboardingModal({
               </div>
             )}
 
-            <div className="border-t border-[#DCE3EE] pt-4">
+            <div className="border-t-2 border-dashed border-[#16241d]/25 pt-4">
               <PollingUnitSelector
                 selectedPu={selectedPu}
                 onSelectPu={onSelectPu}
                 onGpsDetected={onGpsDetected}
                 idPrefix="onboarding-pu"
               />
-              <p className="mt-2 text-xs leading-relaxed text-[#526077]">
+              <p className="mt-2 text-xs leading-relaxed text-[#4a5b52]">
                 Your exact GPS location stays on this phone. ZeroEye checks
                 whether you are within the 150m perimeter of{" "}
-                <span className="font-semibold text-[#0F172A]">
+                <span className="font-bold text-[#16241d]">
                   {selectedPu.name}
                 </span>{" "}
                 without uploading your coordinates.
@@ -481,21 +481,19 @@ export function ObserverOnboardingModal({
 
         {step === 2 && (
           <div className="space-y-3">
-            <p className="text-sm leading-relaxed text-[#334155]">
+            <p className="text-sm leading-relaxed text-[#4a5b52]">
               Grant permissions once before polls open so you can capture and
               send observations smoothly.
             </p>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#DCE3EE] bg-white p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-2 border-[#16241d] bg-white p-3.5">
               <div className="flex items-start gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-[#EFF6FF] text-[#1E40AF]">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center border-2 border-[#16241d] bg-[#f3eee2] text-[#16241d]">
                   <Camera className="h-5 w-5" aria-hidden="true" />
                 </div>
                 <div>
-                  <div className="font-semibold text-[#0F172A]">
-                    Camera Access
-                  </div>
-                  <div className="text-xs text-[#526077]">
+                  <div className="font-bold text-[#16241d]">Camera Access</div>
+                  <div className="text-xs text-[#4a5b52]">
                     {cameraActive
                       ? "Live camera active and ready to snap photos."
                       : "Test your rear camera (or pick photos later)."}
@@ -505,26 +503,26 @@ export function ObserverOnboardingModal({
               <button
                 type="button"
                 onClick={onStartCamera}
-                className={`min-h-11 rounded-md px-3.5 py-2 text-xs font-semibold transition-colors ${
+                className={`min-h-11 px-3.5 py-2 text-xs font-bold transition-colors ${
                   cameraActive
-                    ? "border border-[#6EE7B7] bg-[#ECFDF5] text-[#0F6E4B]"
-                    : "bg-[#1E40AF] text-white hover:bg-[#1E3A8A]"
+                    ? "border-2 border-[#116a43] bg-[#e7f4ec] text-[#116a43]"
+                    : "btn-tactile-primary"
                 }`}
               >
                 {cameraActive ? "Camera Ready" : "Enable Camera"}
               </button>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#DCE3EE] bg-white p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-2 border-[#16241d] bg-white p-3.5">
               <div className="flex min-w-0 flex-1 items-start gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-[#EFF6FF] text-[#1E40AF]">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center border-2 border-[#16241d] bg-[#f3eee2] text-[#116a43]">
                   <MapPin className="h-5 w-5" aria-hidden="true" />
                 </div>
                 <div className="min-w-0">
-                  <div className="font-semibold text-[#0F172A]">
+                  <div className="font-bold text-[#16241d]">
                     Polling Unit Location Check
                   </div>
-                  <div className="truncate text-xs text-[#526077]">
+                  <div className="truncate text-xs text-[#4a5b52]">
                     {gpsStatus}
                   </div>
                 </div>
@@ -532,26 +530,26 @@ export function ObserverOnboardingModal({
               <button
                 type="button"
                 onClick={onVerifyGps}
-                className={`min-h-11 shrink-0 rounded-md px-3.5 py-2 text-xs font-semibold transition-colors ${
+                className={`min-h-11 shrink-0 px-3.5 py-2 text-xs font-bold transition-colors ${
                   gpsVerifiedInside
-                    ? "border border-[#6EE7B7] bg-[#ECFDF5] text-[#0F6E4B]"
-                    : "border border-[#8A99AD] bg-white text-[#0F172A] hover:bg-[#EDF1F7]"
+                    ? "border-2 border-[#116a43] bg-[#e7f4ec] text-[#116a43]"
+                    : "btn-tactile-paper"
                 }`}
               >
                 {gpsVerifiedInside ? "Location Ready" : "Check Location"}
               </button>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#DCE3EE] bg-white p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-2 border-[#16241d] bg-white p-3.5">
               <div className="flex items-start gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-[#EFF6FF] text-[#1E40AF]">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center border-2 border-[#16241d] bg-[#f3eee2] text-[#16241d]">
                   <Compass className="h-5 w-5" aria-hidden="true" />
                 </div>
                 <div>
-                  <div className="font-semibold text-[#0F172A]">
+                  <div className="font-bold text-[#16241d]">
                     Motion Sensor Check
                   </div>
-                  <div className="text-xs text-[#526077]">
+                  <div className="text-xs text-[#4a5b52]">
                     {motionChecked
                       ? "Device motion check enabled."
                       : "Optional handheld motion check (required on iOS Safari)."}
@@ -561,10 +559,10 @@ export function ObserverOnboardingModal({
               <button
                 type="button"
                 onClick={handleMotionCheck}
-                className={`min-h-11 rounded-md px-3.5 py-2 text-xs font-semibold transition-colors ${
+                className={`min-h-11 px-3.5 py-2 text-xs font-bold transition-colors ${
                   motionChecked
-                    ? "border border-[#6EE7B7] bg-[#ECFDF5] text-[#0F6E4B]"
-                    : "border border-[#8A99AD] bg-white text-[#0F172A] hover:bg-[#EDF1F7]"
+                    ? "border-2 border-[#116a43] bg-[#e7f4ec] text-[#116a43]"
+                    : "btn-tactile-paper"
                 }`}
               >
                 {motionChecked ? "Sensor Enabled" : "Enable Sensor"}
@@ -574,30 +572,30 @@ export function ObserverOnboardingModal({
         )}
 
         {step === 3 && (
-          <div className="space-y-3.5">
+          <div className="space-y-4">
             <div className="grid gap-3 sm:grid-cols-2">
-              <div className="rounded-md border border-[#DCE3EE] bg-[#F5F7FA] p-3.5">
-                <div className="flex items-center gap-2 font-semibold text-[#0F172A]">
+              <div className="border-2 border-[#16241d] bg-[#f3eee2] p-3.5">
+                <div className="flex items-center gap-2 font-bold text-[#16241d]">
                   {isOnline ? (
-                    <Wifi className="h-4 w-4 text-[#0F6E4B]" aria-hidden="true" />
+                    <Wifi className="h-4 w-4 text-[#116a43]" aria-hidden="true" />
                   ) : (
-                    <WifiOff className="h-4 w-4 text-[#9A4B06]" aria-hidden="true" />
+                    <WifiOff className="h-4 w-4 text-[#965307]" aria-hidden="true" />
                   )}
                   <span>{isOnline ? "Online Now" : "Offline Mode Active"}</span>
                 </div>
-                <p className="mt-1 text-xs leading-relaxed text-[#526077]">
+                <p className="mt-1 text-xs leading-relaxed text-[#4a5b52]">
                   {swReady
                     ? "Offline cache is active. You can record and lock reports even without internet."
                     : "Reports are encrypted and saved on this phone if mobile signal drops."}
                 </p>
               </div>
 
-              <div className="rounded-md border border-[#DCE3EE] bg-[#F5F7FA] p-3.5">
-                <div className="flex items-center gap-2 font-semibold text-[#0F172A]">
-                  <Radio className="h-4 w-4 text-[#1E40AF]" aria-hidden="true" />
+              <div className="border-2 border-[#16241d] bg-[#f3eee2] p-3.5">
+                <div className="flex items-center gap-2 font-bold text-[#16241d]">
+                  <Radio className="h-4 w-4 text-[#116a43]" aria-hidden="true" />
                   <span>SMS Backup &amp; Status Tracking</span>
                 </div>
-                <p className="mt-1 text-xs leading-relaxed text-[#526077]">
+                <p className="mt-1 text-xs leading-relaxed text-[#4a5b52]">
                   Send a 160-character SMS code when data fails, and track
                   whether the Situation Room received and reviewed your report
                   in Saved Reports.
@@ -605,11 +603,11 @@ export function ObserverOnboardingModal({
               </div>
             </div>
 
-            <div className="rounded-md border border-[#6EE7B7] bg-[#ECFDF5] p-3.5 text-[#0F6E4B]">
-              <div className="font-semibold">
+            <div className="ruled-paper border-2 border-[#116a43] bg-[#e7f4ec] p-4 text-[#16241d]">
+              <div className="font-editorial text-base font-bold text-[#116a43]">
                 3-Step Field Workflow (Snap → Blur Faces → Send)
               </div>
-              <ol className="mt-1.5 list-decimal space-y-1 pl-4 text-xs">
+              <ol className="mt-2 list-decimal space-y-1 pl-4 text-xs">
                 <li>
                   Tap <strong>Live Camera</strong>, then{" "}
                   <strong>Snap Photo to Mask</strong> (or load an image).
@@ -628,11 +626,11 @@ export function ObserverOnboardingModal({
         )}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#DCE3EE] bg-[#F5F7FA] px-5 py-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t-2 border-[#16241d] bg-[#f3eee2] px-5 py-3.5">
         <button
           type="button"
           onClick={onClose}
-          className="min-h-11 rounded-md px-3 py-2 text-xs font-medium text-[#526077] hover:text-[#0F172A]"
+          className="min-h-11 px-3 py-2 text-xs font-bold text-[#4a5b52] underline-offset-4 hover:text-[#16241d] hover:underline"
         >
           Skip Pre-Flight
         </button>
@@ -642,7 +640,7 @@ export function ObserverOnboardingModal({
             <button
               type="button"
               onClick={() => setStep((s) => (s === 3 ? 2 : 1))}
-              className="flex min-h-11 items-center gap-1 rounded-md border border-[#8A99AD] bg-white px-3.5 py-2 text-xs font-semibold text-[#0F172A] hover:bg-[#EDF1F7]"
+              className="btn-tactile-paper flex min-h-11 items-center gap-1 px-3.5 py-2 text-xs"
             >
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
               <span>Back</span>
@@ -653,7 +651,7 @@ export function ObserverOnboardingModal({
             <button
               type="button"
               onClick={() => setStep((s) => (s === 1 ? 2 : 3))}
-              className="flex min-h-11 items-center gap-1 rounded-md bg-[#1E40AF] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1E3A8A]"
+              className="btn-tactile-primary flex min-h-11 items-center gap-1 px-4 py-2 text-xs"
             >
               <span>Continue</span>
               <ChevronRight className="h-4 w-4" aria-hidden="true" />
@@ -662,9 +660,9 @@ export function ObserverOnboardingModal({
             <button
               type="button"
               onClick={onComplete}
-              className="flex min-h-11 items-center gap-1.5 rounded-md bg-[#0F6E4B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0B5A3D]"
+              className="btn-tactile-ink flex min-h-11 items-center gap-1.5 px-4 py-2 text-xs"
             >
-              <Check className="h-4 w-4" aria-hidden="true" />
+              <Check className="h-4 w-4 text-[#f1cf4a]" aria-hidden="true" />
               <span>Enter Field Capture</span>
             </button>
           )}

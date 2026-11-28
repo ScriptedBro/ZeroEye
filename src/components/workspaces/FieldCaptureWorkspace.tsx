@@ -179,10 +179,10 @@ export function FieldCaptureWorkspace({
     if (canvas.width !== w) canvas.width = w;
     if (canvas.height !== h) canvas.height = h;
 
-    ctx.fillStyle = "#0D1117";
+    ctx.fillStyle = "#141918";
     ctx.fillRect(0, 0, w, h);
 
-    ctx.strokeStyle = "rgba(148, 163, 184, 0.12)";
+    ctx.strokeStyle = "rgba(251, 249, 243, 0.08)";
     ctx.lineWidth = 1;
     for (let x = 40; x < w; x += 40) {
       ctx.beginPath();
@@ -197,18 +197,18 @@ export function FieldCaptureWorkspace({
       ctx.stroke();
     }
 
-    ctx.fillStyle = "#FFFFFF";
-    ctx.font = "600 14px 'Public Sans', sans-serif";
+    ctx.fillStyle = "#fbf9f3";
+    ctx.font = "700 15px 'Archivo', sans-serif";
     ctx.textAlign = "center";
     ctx.fillText(
-      "Camera Standby — Awaiting Live Feed or Image Upload",
+      "Optical Rangefinder Standby — Awaiting Live Camera or Photo",
       w / 2,
       h / 2 - 12
     );
-    ctx.fillStyle = "#94A3B8";
-    ctx.font = "400 12px 'Public Sans', sans-serif";
+    ctx.fillStyle = "#c9c4b5";
+    ctx.font = "400 12px 'IBM Plex Mono', monospace";
     ctx.fillText(
-      "Offline UltraFace-RFB-320 ONNX automatically detects & redacts bystander faces",
+      "Offline UltraFace ONNX auto-detects & blurs bystander faces on-device",
       w / 2,
       h / 2 + 16
     );
@@ -596,30 +596,30 @@ export function FieldCaptureWorkspace({
   };
 
   return (
-    <div className="ledger-panel grid overflow-hidden rounded-lg border border-[#DCE3EE] bg-white shadow-xs lg:grid-cols-12">
+    <div className="artifact-sheet grid overflow-hidden lg:grid-cols-12">
       <canvas ref={workCanvasRef} className="hidden" />
 
-      {/* Left 7 Columns: Optical Rangefinder Housing */}
+      {/* Left 7 Columns: Matte Rangefinder Optical Well */}
       <section
         aria-labelledby="rangefinder-heading"
-        className="flex flex-col justify-between bg-[#11151C] text-white lg:col-span-7"
+        className="flex flex-col justify-between bg-[#141918] text-[#fbf9f3] lg:col-span-7"
       >
         <div>
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-4 py-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#fbf9f3]/15 px-4 py-3">
             <div className="flex items-center gap-2">
               <span
                 className={`h-2.5 w-2.5 rounded-full ${
                   cameraActive
                     ? "bg-[#34D399]"
                     : uploadedImageSrc
-                    ? "bg-[#60A5FA]"
-                    : "bg-[#38BDF8]"
+                    ? "bg-[#f1cf4a]"
+                    : "bg-[#c9c4b5]"
                 }`}
                 aria-hidden="true"
               />
               <h1
                 id="rangefinder-heading"
-                className="text-xs font-semibold text-white"
+                className="text-xs font-bold tracking-wide text-[#fbf9f3] uppercase"
               >
                 {cameraActive
                   ? "Live Camera Feed"
@@ -629,7 +629,7 @@ export function FieldCaptureWorkspace({
                   ? "Evidence Photo Loaded"
                   : "Camera Standby"}
               </h1>
-              <span className="tabular-mono rounded bg-white/10 px-1.5 py-0.5 text-[11px] text-slate-300">
+              <span className="tabular-mono border border-[#fbf9f3]/20 bg-[#1e2624] px-1.5 py-0.5 text-[11px] text-[#d7d2c4]">
                 {streamResolution.w}×{streamResolution.h}
               </span>
             </div>
@@ -639,7 +639,7 @@ export function FieldCaptureWorkspace({
                 <button
                   type="button"
                   onClick={onStartCamera}
-                  className="flex min-h-11 min-w-[44px] items-center gap-1.5 rounded-md border border-white/20 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+                  className="flex min-h-11 min-w-[44px] items-center gap-1.5 border-2 border-[#fbf9f3]/35 bg-[#1e2624] px-3 py-2 text-xs font-bold text-[#fbf9f3] transition-colors hover:border-[#f1cf4a] hover:text-[#f1cf4a]"
                 >
                   <Camera className="h-4 w-4" aria-hidden="true" />
                   <span>
@@ -651,7 +651,7 @@ export function FieldCaptureWorkspace({
                   <button
                     type="button"
                     onClick={handleSnapFrameToMask}
-                    className="flex min-h-11 min-w-[44px] items-center gap-1.5 rounded-md bg-[#1E40AF] px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#1E3A8A]"
+                    className="btn-tactile-primary flex min-h-11 min-w-[44px] items-center gap-1.5 px-3.5 py-2 text-xs"
                   >
                     <Camera className="h-4 w-4" aria-hidden="true" />
                     <span>{copy.snapPhotoToMask}</span>
@@ -659,14 +659,14 @@ export function FieldCaptureWorkspace({
                   <button
                     type="button"
                     onClick={onStopCamera}
-                    className="flex min-h-11 min-w-[44px] items-center gap-1.5 rounded-md border border-white/20 bg-white/5 px-3 py-2 text-xs font-semibold text-slate-200 transition-colors hover:bg-white/15"
+                    className="flex min-h-11 min-w-[44px] items-center gap-1.5 border-2 border-[#fbf9f3]/30 bg-[#1e2624] px-3 py-2 text-xs font-bold text-[#d7d2c4] transition-colors hover:bg-[#293330]"
                   >
                     <span>Pause</span>
                   </button>
                 </>
               )}
 
-              <label className="flex min-h-11 min-w-[44px] cursor-pointer items-center gap-1.5 rounded-md border border-white/20 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20">
+              <label className="flex min-h-11 min-w-[44px] cursor-pointer items-center gap-1.5 border-2 border-[#fbf9f3]/35 bg-[#1e2624] px-3 py-2 text-xs font-bold text-[#fbf9f3] transition-colors hover:border-[#f1cf4a] hover:text-[#f1cf4a]">
                 <Upload className="h-4 w-4" aria-hidden="true" />
                 <span>{copy.loadImage}</span>
                 <input
@@ -680,7 +680,7 @@ export function FieldCaptureWorkspace({
           </div>
 
           {/* Aspect-Ratio-True Optical Viewport (Zero Distortion, 1:1 Mask Alignment) */}
-          <div className="flex w-full items-center justify-center bg-[#0B0E13]">
+          <div className="flex w-full items-center justify-center bg-[#0d1110]">
             <div
               ref={viewportRef}
               style={{
@@ -735,7 +735,7 @@ export function FieldCaptureWorkspace({
                     width: `${box.w * 100}%`,
                     height: `${box.h * 100}%`,
                   }}
-                  className="draggable-mask absolute flex cursor-move items-start justify-between rounded border-2 border-[#38BDF8] bg-slate-950/75 p-1.5 shadow-md backdrop-blur-md select-none touch-none"
+                  className="draggable-mask absolute flex cursor-move items-start justify-between border-2 border-[#f1cf4a] bg-[#141918]/80 p-1.5 shadow-md backdrop-blur-md select-none touch-none"
                   onPointerDown={(e) => {
                     if (
                       (e.target as HTMLElement).closest("button") ||
@@ -799,7 +799,7 @@ export function FieldCaptureWorkspace({
                     }
                   }}
                 >
-                  <div className="pointer-events-none flex items-center gap-1.5 rounded bg-[#1E40AF] px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                  <div className="pointer-events-none flex items-center gap-1.5 bg-[#f1cf4a] px-1.5 py-0.5 text-[10px] font-bold text-[#16241d]">
                     <EyeOff className="h-3 w-3" aria-hidden="true" />
                     <span className="tabular-mono">
                       {box.kind === "face" ? "PII FACE" : "PII PVC/VIN"}
@@ -815,7 +815,7 @@ export function FieldCaptureWorkspace({
                         prev.filter((b) => b.id !== box.id)
                       );
                     }}
-                    className="flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded bg-black/80 text-slate-300 transition-colors hover:bg-red-600 hover:text-white"
+                    className="flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center bg-[#141918]/90 text-[#fbf9f3] transition-colors hover:bg-[#b82522] hover:text-white"
                   >
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
                   </button>
@@ -883,7 +883,7 @@ export function FieldCaptureWorkspace({
                       }
                     }}
                   >
-                    <div className="h-3 w-3 rounded-xs border-r-2 border-b-2 border-white bg-[#38BDF8]" />
+                    <div className="h-3.5 w-3.5 border-r-2 border-b-2 border-[#16241d] bg-[#f1cf4a]" />
                   </div>
                 </div>
               ))}
@@ -892,12 +892,12 @@ export function FieldCaptureWorkspace({
         </div>
 
         {/* Bottom Privacy & Perimeter Controls */}
-        <div className="divide-y divide-white/10 border-t border-white/10 bg-[#151A24]">
-          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
-            <div className="flex items-center gap-2 text-xs text-slate-300">
+        <div className="divide-y divide-[#fbf9f3]/15 border-t-2 border-[#fbf9f3]/15 bg-[#1b2220]">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+            <div className="flex items-center gap-2 text-xs text-[#d7d2c4]">
               <ShieldCheck
                 className={`h-4 w-4 shrink-0 ${
-                  uploadedImageSrc ? "text-[#34D399]" : "text-[#60A5FA]"
+                  uploadedImageSrc ? "text-[#34D399]" : "text-[#f1cf4a]"
                 }`}
                 aria-hidden="true"
               />
@@ -907,7 +907,7 @@ export function FieldCaptureWorkspace({
               <button
                 type="button"
                 onClick={() => addRedactionRegion("face")}
-                className="flex min-h-11 min-w-[44px] items-center gap-1.5 rounded-md border border-white/20 bg-white/5 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/15"
+                className="flex min-h-11 min-w-[44px] items-center gap-1.5 border border-[#fbf9f3]/30 bg-[#141918] px-3 py-2 text-xs font-bold text-[#fbf9f3] transition-colors hover:border-[#f1cf4a] hover:text-[#f1cf4a]"
               >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{copy.maskFace}</span>
@@ -915,7 +915,7 @@ export function FieldCaptureWorkspace({
               <button
                 type="button"
                 onClick={() => addRedactionRegion("document")}
-                className="flex min-h-11 min-w-[44px] items-center gap-1.5 rounded-md border border-white/20 bg-white/5 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/15"
+                className="flex min-h-11 min-w-[44px] items-center gap-1.5 border border-[#fbf9f3]/30 bg-[#141918] px-3 py-2 text-xs font-bold text-[#fbf9f3] transition-colors hover:border-[#f1cf4a] hover:text-[#f1cf4a]"
               >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{copy.maskVoterVin}</span>
@@ -925,34 +925,34 @@ export function FieldCaptureWorkspace({
 
           <div className="grid gap-3 px-4 py-3 sm:grid-cols-3">
             <div>
-              <div className="text-[11px] font-medium text-slate-400">
-                Polling Unit Sector
+              <div className="tabular-mono text-[11px] font-medium text-[#b5b0a2]">
+                POLLING UNIT SECTOR
               </div>
               <div
                 translate="no"
-                className="tabular-mono mt-0.5 text-xs font-semibold text-white"
+                className="tabular-mono mt-0.5 text-xs font-bold text-[#fbf9f3]"
               >
                 {selectedPu.code}
               </div>
-              <div className="truncate text-[11px] text-slate-300">
+              <div className="truncate text-[11px] text-[#d7d2c4]">
                 {selectedPu.name} ({selectedPu.state})
               </div>
             </div>
 
             <div>
-              <div className="text-[11px] font-medium text-slate-400">
-                Polling Unit Perimeter (150m)
+              <div className="tabular-mono text-[11px] font-medium text-[#b5b0a2]">
+                PERIMETER BOUNDS (150m)
               </div>
               <div
                 translate="no"
-                className="tabular-mono mt-0.5 text-[11px] text-slate-200"
+                className="tabular-mono mt-0.5 text-[11px] text-[#e8e4d8]"
               >
                 Lat: {(selectedPu.latMinScaled / 1000000).toFixed(4)}° –{" "}
                 {(selectedPu.latMaxScaled / 1000000).toFixed(4)}°
               </div>
               <div
                 translate="no"
-                className="tabular-mono text-[11px] text-slate-300"
+                className="tabular-mono text-[11px] text-[#d7d2c4]"
               >
                 Lon: {(selectedPu.lonMinScaled / 1000000).toFixed(4)}° –{" "}
                 {(selectedPu.lonMaxScaled / 1000000).toFixed(4)}°
@@ -960,13 +960,13 @@ export function FieldCaptureWorkspace({
             </div>
 
             <div className="flex flex-col justify-between">
-              <div className="truncate text-[11px] text-[#34D399]">
+              <div className="truncate text-[11px] font-medium text-[#f1cf4a]">
                 {gpsStatus}
               </div>
               <button
                 type="button"
                 onClick={onAcquireHardwareGps}
-                className="mt-1 flex min-h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-md border border-white/25 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
+                className="mt-1 flex min-h-11 min-w-[44px] items-center justify-center gap-1.5 border-2 border-[#fbf9f3]/35 bg-[#141918] px-3 py-2 text-xs font-bold text-[#fbf9f3] transition-colors hover:border-[#f1cf4a] hover:text-[#f1cf4a]"
               >
                 <Navigation className="h-4 w-4" aria-hidden="true" />
                 <span>{copy.verifyLocation}</span>
@@ -976,49 +976,52 @@ export function FieldCaptureWorkspace({
         </div>
       </section>
 
-      {/* Right 5 Columns: Multilingual Dossier Intake Form */}
+      {/* Right 5 Columns: Archival Witness Intake Sheet */}
       <section
         aria-labelledby="dossier-intake-heading"
-        className="border-t border-[#DCE3EE] bg-white p-5 lg:col-span-5 lg:border-t-0 lg:border-l"
+        className="border-t-2 border-[#16241d] bg-[#fbf9f3] p-5 lg:col-span-5 lg:border-t-0 lg:border-l-2"
       >
         <form
           onSubmit={handleCaptureAndSeal}
           method="POST"
-          className="space-y-3.5"
+          className="space-y-4"
         >
-          <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[#DCE3EE] pb-2.5">
+          <div className="flex flex-wrap items-start justify-between gap-2 border-b-2 border-[#16241d] pb-3">
             <div>
+              <p className="tabular-mono text-[11px] font-bold tracking-wider text-[#4a5b52] uppercase">
+                Form ZE-01 · Field Intake
+              </p>
               <h2
                 id="dossier-intake-heading"
-                className="font-editorial text-lg font-semibold text-[#0F172A]"
+                className="font-editorial text-xl font-bold text-[#16241d]"
               >
                 {copy.recordHeading}
               </h2>
-              <p className="text-xs text-[#526077]">{copy.recordSubheading}</p>
+              <p className="text-xs text-[#4a5b52]">{copy.recordSubheading}</p>
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
               <span
-                className={`tabular-mono rounded border px-2.5 py-1 text-[11px] font-semibold ${
+                className={`tabular-mono border-2 px-2.5 py-1 text-[11px] font-bold ${
                   hasEvidenceFrame && gpsVerifiedInside
-                    ? "border-[#6EE7B7] bg-[#ECFDF5] text-[#0F6E4B]"
+                    ? "border-[#116a43] bg-[#e7f4ec] text-[#116a43]"
                     : hasEvidenceFrame
-                    ? "border-[#93C5FD] bg-[#EFF6FF] text-[#1E40AF]"
-                    : "border-[#FCD34D] bg-[#FFFBEB] text-[#9A4B06]"
+                    ? "border-[#16241d] bg-[#f1cf4a] text-[#16241d]"
+                    : "border-[#965307] bg-[#fdf4db] text-[#965307]"
                 }`}
               >
                 {hasEvidenceFrame && gpsVerifiedInside
-                  ? "Photo & GPS Verified"
+                  ? "PHOTO & GPS OK"
                   : hasEvidenceFrame
-                  ? "Photo Ready • Verify GPS"
-                  : "Awaiting Photo"}
+                  ? "PHOTO READY · VERIFY GPS"
+                  : "AWAITING PHOTO"}
               </span>
               <button
                 type="button"
                 onClick={onOpenOnboarding}
-                className="flex min-h-11 items-center gap-1 rounded-md border border-[#8A99AD] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#0F172A] transition-colors hover:bg-[#EDF1F7]"
+                className="btn-tactile-paper flex min-h-10 items-center gap-1 px-2.5 py-1.5 text-xs"
               >
                 <ClipboardCheck
-                  className="h-3.5 w-3.5 text-[#1E40AF]"
+                  className="h-3.5 w-3.5 text-[#116a43]"
                   aria-hidden="true"
                 />
                 <span>{copy.preFlightBtn}</span>
@@ -1036,12 +1039,12 @@ export function FieldCaptureWorkspace({
 
           {/* Explicit Off-Site Demo Mode Toggle (Zero Silent GPS Spoofing) */}
           {!gpsVerifiedInside && (
-            <label className="flex cursor-pointer items-center gap-2 rounded-md border border-[#FCD34D] bg-[#FFFBEB] px-3 py-2 text-[11px] font-medium text-[#9A4B06]">
+            <label className="flex cursor-pointer items-center gap-2.5 border-2 border-[#965307] bg-[#fdf4db] px-3 py-2.5 text-xs font-semibold text-[#965307]">
               <input
                 type="checkbox"
                 checked={allowDemoGps}
                 onChange={(e) => setAllowDemoGps(e.target.checked)}
-                className="h-4 w-4 accent-[#9A4B06]"
+                className="h-4 w-4 accent-[#965307]"
               />
               <span>{copy.demoGpsToggle}</span>
             </label>
@@ -1049,12 +1052,12 @@ export function FieldCaptureWorkspace({
 
           {/* Multilingual UI & Speech Switcher */}
           <fieldset>
-            <div className="mb-1 flex items-center justify-between">
-              <legend className="text-xs font-semibold text-[#0F172A]">
+            <div className="mb-1.5 flex items-center justify-between">
+              <legend className="text-xs font-bold text-[#16241d]">
                 {copy.languageLegend}
               </legend>
-              <span className="text-[11px] text-[#526077]">
-                Localizes UI &amp; speech
+              <span className="tabular-mono text-[11px] text-[#4a5b52]">
+                UI &amp; Voice
               </span>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -1071,10 +1074,10 @@ export function FieldCaptureWorkspace({
                 return (
                   <label
                     key={lang}
-                    className={`flex min-h-11 min-w-[44px] cursor-pointer items-center justify-center rounded-md border px-3 py-2 text-xs font-semibold transition-colors ${
+                    className={`flex min-h-11 min-w-[44px] cursor-pointer items-center justify-center border-2 px-3 py-2 text-xs font-bold transition-colors ${
                       checked
-                        ? "border-[#1E40AF] bg-[#1E40AF] text-white"
-                        : "border-[#8A99AD] bg-white text-[#334155] hover:bg-[#EDF1F7]"
+                        ? "border-[#16241d] bg-[#16241d] text-[#f1cf4a]"
+                        : "border-[#16241d]/35 bg-[#fbf9f3] text-[#16241d] hover:border-[#16241d] hover:bg-[#f3eee2]"
                     }`}
                   >
                     <input
@@ -1094,10 +1097,10 @@ export function FieldCaptureWorkspace({
 
           {/* Electoral Act 2022 Procedural Taxonomy */}
           <fieldset>
-            <legend className="mb-1.5 text-xs font-semibold text-[#0F172A]">
+            <legend className="mb-1.5 text-xs font-bold text-[#16241d]">
               {copy.categoryLegend}
             </legend>
-            <div className="divide-y divide-[#DCE3EE] overflow-hidden rounded-md border border-[#8A99AD]">
+            <div className="divide-y divide-[#16241d]/20 border-2 border-[#16241d]">
               {(
                 Object.entries(ELECTORAL_ACT_TAXONOMY) as [
                   IncidentCategory,
@@ -1110,8 +1113,8 @@ export function FieldCaptureWorkspace({
                     key={key}
                     className={`flex min-h-11 cursor-pointer items-center justify-between px-3 py-2 text-xs transition-colors ${
                       checked
-                        ? "bg-[#EFF6FF] font-semibold text-[#1E40AF]"
-                        : "bg-white text-[#334155] hover:bg-[#F5F7FA]"
+                        ? "bg-[#f1cf4a]/35 font-bold text-[#16241d]"
+                        : "bg-[#fbf9f3] text-[#16241d] hover:bg-[#f3eee2]"
                     }`}
                   >
                     <span className="flex items-center gap-2">
@@ -1121,11 +1124,11 @@ export function FieldCaptureWorkspace({
                         value={key}
                         checked={checked}
                         onChange={() => setSelectedCategory(key)}
-                        className="h-4 w-4 accent-[#1E40AF]"
+                        className="h-4 w-4 accent-[#116a43]"
                       />
                       <span>{copy.categories[key]}</span>
                     </span>
-                    <span className="tabular-mono text-[11px] text-[#526077]">
+                    <span className="tabular-mono text-[11px] text-[#4a5b52]">
                       {item.electoralActSection.replace(
                         "Electoral Act 2022 ",
                         ""
@@ -1139,20 +1142,20 @@ export function FieldCaptureWorkspace({
 
           {/* Observation Notes + Voice Dictation */}
           <div>
-            <div className="mb-1 flex items-center justify-between">
+            <div className="mb-1.5 flex items-center justify-between">
               <label
                 htmlFor="observation-notes"
-                className="text-xs font-semibold text-[#0F172A]"
+                className="text-xs font-bold text-[#16241d]"
               >
                 {copy.notesLabel}
               </label>
               <button
                 type="button"
                 onClick={toggleVoiceDictation}
-                className={`flex min-h-11 min-w-[44px] items-center gap-1.5 rounded-md border px-3 py-2 text-xs font-semibold transition-colors ${
+                className={`flex min-h-11 min-w-[44px] items-center gap-1.5 border-2 px-3 py-2 text-xs font-bold transition-colors ${
                   isRecordingVoice
-                    ? "border-[#B91C1C] bg-[#FEF2F2] text-[#B91C1C]"
-                    : "border-[#8A99AD] bg-white text-[#334155] hover:bg-[#EDF1F7]"
+                    ? "border-[#b82522] bg-[#fdeceb] text-[#b82522]"
+                    : "border-[#16241d] bg-[#fbf9f3] text-[#16241d] hover:bg-[#f3eee2]"
                 }`}
               >
                 {isRecordingVoice ? (
@@ -1175,14 +1178,14 @@ export function FieldCaptureWorkspace({
               value={voiceTranscript}
               onChange={(e) => setVoiceTranscript(e.target.value)}
               placeholder={copy.notesPlaceholder}
-              className="w-full rounded-md border border-[#8A99AD] bg-white p-3 text-xs text-[#0F172A] placeholder-[#526077]"
+              className="w-full border-2 border-[#16241d] bg-white p-3 text-sm text-[#16241d] placeholder-[#4a5b52]"
             />
           </div>
 
           <div>
             <label
               htmlFor="witness-token-input"
-              className="mb-1 block text-xs font-semibold text-[#0F172A]"
+              className="mb-1 block text-xs font-bold text-[#16241d]"
             >
               {copy.witnessLabel}
             </label>
@@ -1195,39 +1198,35 @@ export function FieldCaptureWorkspace({
               value={witnessToken}
               onChange={(e) => setWitnessToken(e.target.value)}
               placeholder="Optional peer observer verification code…"
-              className="tabular-mono min-h-11 w-full rounded-md border border-[#8A99AD] bg-white px-3 py-2 text-xs text-[#0F172A] placeholder-[#526077]"
+              className="tabular-mono min-h-11 w-full border-2 border-[#16241d] bg-white px-3 py-2 text-xs text-[#16241d] placeholder-[#4a5b52]"
             />
           </div>
 
           <button
             type="submit"
             disabled={isSealing}
-            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-[#1E40AF] px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#1E3A8A] disabled:opacity-50"
+            className="btn-tactile-primary flex min-h-12 w-full items-center justify-center gap-2 px-4 py-3 text-sm disabled:opacity-50"
           >
             <Lock className="h-4 w-4" aria-hidden="true" />
             <span>{isSealing ? copy.submittingBtn : copy.submitBtn}</span>
           </button>
 
-          <details className="mt-3 rounded-md border border-[#DCE3EE] bg-[#F5F7FA] p-3 text-xs text-[#526077]">
-            <summary className="flex cursor-pointer items-center justify-between font-semibold text-[#0F172A] hover:text-[#1E40AF]">
+          <details className="mt-3 border-2 border-[#16241d]/30 bg-[#f3eee2] p-3 text-xs text-[#4a5b52]">
+            <summary className="flex cursor-pointer items-center justify-between font-bold text-[#16241d] hover:text-[#116a43]">
               <span>Technical Cryptographic &amp; ONNX Receipt</span>
               <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
             </summary>
-            <div className="mt-2.5 space-y-1.5 border-t border-[#DCE3EE] pt-2 tabular-mono text-[11px]">
+            <div className="tabular-mono mt-2.5 space-y-1.5 border-t border-dashed border-[#16241d]/30 pt-2 text-[11px]">
               <div>
-                <span className="font-semibold text-[#334155]">ZK Proof:</span>{" "}
+                <span className="font-bold text-[#16241d]">ZK Proof:</span>{" "}
                 Circom 2.1 Groth16 (BN128, Poseidon(4) Nullifier)
               </div>
               <div>
-                <span className="font-semibold text-[#334155]">
-                  Edge AI Models:
-                </span>{" "}
+                <span className="font-bold text-[#16241d]">Edge AI Models:</span>{" "}
                 zeroeye-track5-triage-onnx (86 KB) + UltraFace-RFB-320 (1.3 MB)
               </div>
               <div>
-                <span className="font-semibold text-[#334155]">
-                  Device Key:
-                </span>{" "}
+                <span className="font-bold text-[#16241d]">Device Key:</span>{" "}
                 Non-extractable WebCrypto ECDSA P-256 (IndexedDB)
               </div>
             </div>
@@ -1237,19 +1236,19 @@ export function FieldCaptureWorkspace({
             <div
               role="status"
               aria-live="polite"
-              className={`rounded-md border p-3 text-xs ${
+              className={`border-2 p-3.5 text-xs ${
                 operationNotice.status === "ok"
-                  ? "border-[#6EE7B7] bg-[#ECFDF5] text-[#0F6E4B]"
+                  ? "border-[#116a43] bg-[#e7f4ec] text-[#116a43]"
                   : operationNotice.status === "warn"
-                  ? "border-[#FCD34D] bg-[#FFFBEB] text-[#9A4B06]"
-                  : "border-[#FCA5A5] bg-[#FEF2F2] text-[#B91C1C]"
+                  ? "border-[#965307] bg-[#fdf4db] text-[#965307]"
+                  : "border-[#b82522] bg-[#fdeceb] text-[#b82522]"
               }`}
             >
-              <div className="font-semibold">{operationNotice.message}</div>
+              <div className="font-bold">{operationNotice.message}</div>
               {operationNotice.detail && (
                 <div
                   translate="no"
-                  className="tabular-mono mt-1 truncate text-[11px]"
+                  className="tabular-mono mt-1 truncate text-[11px] font-semibold"
                 >
                   {operationNotice.detail}
                 </div>

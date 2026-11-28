@@ -2,27 +2,22 @@
 
 :root {
   color-scheme: light;
-  --canvas: #f5f7fa;
-  --surface: #ffffff;
-  --surface-subtle: #edf1f7;
-  --optical-well: #11151c;
-  --ink-primary: #0f172a;
-  --ink-secondary: #334155;
-  --ink-muted: #526077;
-  --border-hairline: #dce3ee;
-  --border-control: #8a99ad;
-  --accent-civic: #1e40af;
-  --accent-civic-hover: #1e3a8a;
-  --focus-ring: #2563eb;
-  --status-verified: #0f6e4b;
-  --status-verified-bg: #ecfdf5;
-  --status-verified-border: #6ee7b7;
-  --status-pending: #9a4b06;
-  --status-pending-bg: #fffbeb;
-  --status-pending-border: #fcd34d;
-  --status-tamper: #b91c1c;
-  --status-tamper-bg: #fef2f2;
-  --status-tamper-border: #fca5a5;
+  /* Physical Material Token System — Archival Polling-Unit Witness Ledger */
+  --surface: #efe9dc;
+  --surface-line: rgba(22, 36, 29, 0.055);
+  --paper: #fbf9f3;
+  --paper-tint: #f3eee2;
+  --optical-well: #141918;
+  --ink: #16241d;
+  --muted: #4a5b52;
+  --rule: rgba(22, 36, 29, 0.22);
+  --stamp: #116a43;
+  --stamp-bg: #e7f4ec;
+  --crimson: #b82522;
+  --crimson-bg: #fdeceb;
+  --amber: #965307;
+  --amber-bg: #fdf4db;
+  --highlight: #f1cf4a;
 }
 
 * {
@@ -36,26 +31,36 @@
 }
 
 body {
-  background-color: var(--canvas);
-  color: var(--ink-primary);
-  font-family: var(--font-public-sans), "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background-color: var(--surface);
+  background-image:
+    linear-gradient(to right, var(--surface-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--surface-line) 1px, transparent 1px);
+  background-size: 24px 24px;
+  color: var(--ink);
+  font-family: var(--font-archivo), "Archivo", -apple-system, BlinkMacSystemFont, sans-serif;
   font-size: 15px;
   line-height: 1.5;
   margin: 0;
-  -webkit-tap-highlight-color: rgba(30, 64, 175, 0.12);
+  overflow-x: clip;
+  -webkit-tap-highlight-color: rgba(17, 106, 67, 0.14);
 }
 
 .font-editorial {
-  font-family: var(--font-newsreader), "Newsreader", Georgia, Cambria, "Times New Roman", serif;
+  font-family: var(--font-newsreader), "Newsreader", Georgia, Cambria, serif;
+  letter-spacing: -0.025em;
   text-wrap: balance;
 }
 
 .tabular-mono {
-  font-family: var(--font-fira-code), "Fira Code", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: var(--font-ibm-mono), "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
   font-variant-numeric: tabular-nums;
 }
 
-/* Interactive Touch & Focus Polish (web-design-guidelines + pro-rules) */
+.font-hand {
+  font-family: var(--font-caveat), "Caveat", cursive;
+}
+
+/* Accessible Touch & Crisp Stamp Focus Ring */
 button,
 a,
 label,
@@ -71,11 +76,356 @@ select:not(:disabled) {
 }
 
 :focus-visible {
-  outline: 2px solid var(--focus-ring);
+  outline: 3px solid var(--stamp);
   outline-offset: 2px;
 }
 
-/* Respect Reduced Motion Preference */
+/* Physical Tactile Surfaces & Paper Craft */
+.artifact-sheet {
+  background-color: var(--paper);
+  border: 2px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+.artifact-sheet-flat {
+  background-color: var(--paper);
+  border: 2px solid var(--ink);
+}
+
+.artifact-slip {
+  position: relative;
+  background-color: var(--paper);
+  border: 2px solid var(--ink);
+  border-top: 0;
+  box-shadow: 0 2px 0 #dcd4c3, 0 22px 42px -20px rgba(22, 36, 29, 0.45);
+}
+
+.artifact-slip::before {
+  content: "";
+  position: absolute;
+  left: -2px;
+  right: -2px;
+  top: -10px;
+  height: 11px;
+  background: radial-gradient(circle at 7px 0, transparent 5.5px, var(--paper) 6px)
+    0 0 / 14px 11px repeat-x;
+  filter: drop-shadow(0 -2px 0 var(--ink));
+}
+
+.ruled-paper {
+  background-color: var(--paper);
+  background-image: repeating-linear-gradient(
+    transparent 0 33px,
+    rgba(22, 36, 29, 0.08) 33px 34px
+  );
+  background-position: 0 12px;
+}
+
+/* Tactile Hard-Offset Buttons */
+.btn-tactile-primary {
+  background-color: var(--highlight);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+  font-weight: 700;
+  transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.12s ease;
+}
+
+.btn-tactile-primary:hover:not(:disabled) {
+  background-color: #f6da64;
+  transform: translate(-1px, -1px);
+  box-shadow: 5px 5px 0 var(--ink);
+}
+
+.btn-tactile-primary:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+.btn-tactile-ink {
+  background-color: var(--ink);
+  color: var(--paper);
+  border: 2px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--stamp);
+  font-weight: 700;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+.btn-tactile-ink:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 5px 5px 0 var(--stamp);
+}
+
+.btn-tactile-ink:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 var(--stamp);
+}
+
+.btn-tactile-paper {
+  background-color: var(--paper);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  font-weight: 700;
+  transition: background-color 0.12s ease;
+}
+
+.btn-tactile-paper:hover:not(:disabled) {
+  background-color: var(--paper-tint);
+}
+
+/* Weathered Rubber Ink Stamps (mix-blend-mode: multiply) */
+.rubber-stamp {
+  font-family: var(--font-archivo), "Archivo", sans-serif;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border-width: 3px;
+  border-style: solid;
+  border-radius: 6px;
+  padding: 2px 10px;
+  mix-blend-mode: multiply;
+  -webkit-mask-image: radial-gradient(
+    circle at 30% 40%,
+    #000 58%,
+    rgba(0, 0, 0, 0.72) 78%,
+    #000 100%
+  );
+  mask-image: radial-gradient(
+    circle at 30% 40%,
+    #000 58%,
+    rgba(0, 0, 0, 0.72) 78%,
+    #000 100%
+  );
+}
+
+.rubber-stamp-verified {
+  color: var(--stamp);
+  border-color: var(--stamp);
+}
+
+.rubber-stamp-crimson {
+  color: var(--crimson);
+  border-color: var(--crimson);
+}
+
+.rubber-stamp-amber {
+  color: var(--amber);
+  border-color: var(--amber);
+}
+
+/* Hollow Diagonal Specimen Watermark */
+.specimen-watermark {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  transform: translate(-50%, -50%) rotate(-22deg);
+  font-family: var(--font-archivo), "Archivo", sans-serif;
+  font-weight: 800;
+  font-size: clamp(36px, 5vw, 62px);
+  letter-spacing: 0.1em;
+  color: transparent;
+  -webkit-text-stroke: 2px rgba(22, 36, 29, 0.12);
+  pointer-events: none;
+  white-space: nowrap;
+  user-select: none;
+}
+
+/* Hand-Drawn Checkmark Checklist Form */
+.artifact-checklist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.artifact-checklist li {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  gap: 12px;
+  padding: 10px 0;
+  align-items: start;
+}
+
+.artifact-checklist li::before {
+  content: "";
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--ink);
+  margin-top: 2px;
+  background: var(--paper) no-repeat center / 15px
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M3 11 l5 5 L18 3' fill='none' stroke='%23116a43' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+/* Cyclic Dashed Workflow Loop with Return Bracket (Track 5E Feedback Loop) */
+.workflow-loop {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 20px;
+}
+
+@media (min-width: 900px) {
+  .workflow-loop {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0;
+  }
+
+  .workflow-loop li {
+    position: relative;
+    padding: 0 24px 0 0;
+  }
+
+  .workflow-loop li::before {
+    content: "";
+    position: absolute;
+    left: 44px;
+    right: 6px;
+    top: 20px;
+    border-top: 2px dashed rgba(22, 36, 29, 0.42);
+  }
+
+  .workflow-loop li:last-child::before {
+    display: none;
+  }
+}
+
+.workflow-loop-return {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .workflow-loop-return {
+    display: block;
+    margin-top: 24px;
+    margin-left: 20px;
+    margin-right: 12%;
+    border: 2px dashed rgba(22, 36, 29, 0.42);
+    border-top: 0;
+    border-radius: 0 0 14px 14px;
+    height: 28px;
+    position: relative;
+  }
+
+  .workflow-loop-return::before {
+    content: "";
+    position: absolute;
+    left: -7px;
+    top: -10px;
+    border: 6px solid transparent;
+    border-bottom: 9px solid rgba(22, 36, 29, 0.65);
+  }
+}
+
+/* Rising-Height Escalation Ladder */
+.workspace-ladder {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 22px;
+  align-items: end;
+}
+
+@media (min-width: 900px) {
+  .workspace-ladder {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .ladder-rung-1 {
+    min-height: 280px;
+  }
+
+  .ladder-rung-2 {
+    min-height: 325px;
+  }
+
+  .ladder-rung-3 {
+    min-height: 370px;
+    box-shadow: 6px 6px 0 var(--highlight), 6px 6px 0 2px var(--ink);
+  }
+}
+
+/* Native FAQ Accordion with Rotating + */
+.artifact-faq summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.artifact-faq summary::-webkit-details-marker {
+  display: none;
+}
+
+.artifact-faq summary .faq-plus {
+  transition: transform 0.18s ease, color 0.18s ease;
+}
+
+.artifact-faq[open] summary .faq-plus {
+  transform: rotate(45deg);
+  color: var(--crimson);
+}
+
+/* Single Orchestrated Hero Choreography (Accessible) */
+@media (prefers-reduced-motion: no-preference) {
+  .hero-serial-type {
+    animation: type-serial 0.65s steps(14) 0.25s both;
+    overflow: hidden;
+    display: inline-block;
+    white-space: nowrap;
+    vertical-align: bottom;
+  }
+
+  .hero-sig-draw {
+    animation: write-sig 0.95s ease-out 0.9s both;
+  }
+
+  .hero-stamp-thump {
+    animation: stamp-thump 0.28s cubic-bezier(0.3, 1.6, 0.6, 1) 1.85s both;
+  }
+
+  .hero-tag-slide {
+    animation: tag-slide 0.42s ease-out 2.2s both;
+  }
+
+  @keyframes type-serial {
+    from {
+      max-width: 0;
+    }
+    to {
+      max-width: 18ch;
+    }
+  }
+
+  @keyframes write-sig {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+
+  @keyframes stamp-thump {
+    from {
+      opacity: 0;
+      transform: rotate(-12deg) scale(1.85);
+    }
+    to {
+      opacity: 0.9;
+      transform: rotate(-12deg) scale(1);
+    }
+  }
+
+  @keyframes tag-slide {
+    from {
+      opacity: 0;
+      transform: rotate(-3deg) translateY(12px);
+    }
+    to {
+      opacity: 1;
+      transform: rotate(-3deg);
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -95,8 +445,8 @@ dialog:modal {
 dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
-  background-color: rgba(15, 23, 42, 0.48);
-  backdrop-filter: blur(4px);
+  background-color: rgba(22, 36, 29, 0.56);
+  backdrop-filter: blur(3px);
 }
 
 dialog[open] {
@@ -104,16 +454,16 @@ dialog[open] {
   flex-direction: column;
 }
 
-/* Forced Colors Accessibility Support */
 @media (forced-colors: active) {
-  .ledger-panel,
-  .status-badge,
+  .artifact-sheet,
+  .artifact-sheet-flat,
+  .artifact-slip,
   .table-wrapper {
-    border: 1px solid CanvasText;
+    border: 2px solid CanvasText;
   }
 }
 
-/* Responsive Ledger Table */
+/* Responsive Archival Ledger Table */
 .table-wrapper {
   overflow: auto;
   max-inline-size: 100%;
@@ -121,22 +471,20 @@ dialog[open] {
   scrollbar-gutter: stable;
   overscroll-behavior: contain;
   container: triage / inline-size;
-  background: var(--surface);
-  border: 1px solid var(--border-hairline);
+  background: var(--paper);
+  border: 2px solid var(--ink);
 }
 
 .triage-table {
   inline-size: 100%;
   border-collapse: separate;
   border-spacing: 0;
-  --label-2: "Electoral Act taxonomy";
-  --label-3: "Tamper protection";
-  --label-4: "Location verification";
-  --label-5: "Supervisor review";
-  --label-6: "Recorded at";
+  --label-2: "Triage & severity";
+  --label-3: "Integrity seal";
+  --label-4: "Supervisor gate";
+  --label-5: "Recorded";
 }
 
-/* Zero Horizontal Overflow & Touch Utilities */
 .scrollbar-none::-webkit-scrollbar {
   display: none;
 }
@@ -145,12 +493,7 @@ dialog[open] {
   scrollbar-width: none;
 }
 
-.draggable-mask {
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-}
-
+.draggable-mask,
 .resize-handle {
   touch-action: none;
   user-select: none;
@@ -161,14 +504,14 @@ dialog[open] {
   position: sticky;
   inset-block-start: 0;
   z-index: 2;
-  background: var(--surface-subtle);
+  background: var(--paper-tint);
 }
 
 .triage-table tbody th {
   position: sticky;
   inset-inline-start: 0;
   z-index: 1;
-  background: var(--surface);
+  background: var(--paper);
 }
 
 @container triage (inline-size < 640px) {
@@ -186,7 +529,7 @@ dialog[open] {
   }
 
   .triage-table tr {
-    border-block-end: 1px solid var(--border-hairline);
+    border-block-end: 2px solid rgba(22, 36, 29, 0.16);
     padding-block: 0.5rem;
   }
 
@@ -194,36 +537,30 @@ dialog[open] {
     position: sticky;
     inset-block-start: 0;
     z-index: 2;
-    background: var(--surface-subtle);
+    background: var(--paper-tint);
   }
 
   .triage-table td:nth-child(2)::before {
     content: var(--label-2) ": ";
-    color: var(--ink-muted);
-    font-weight: 500;
+    color: var(--muted);
+    font-weight: 600;
   }
 
   .triage-table td:nth-child(3)::before {
     content: var(--label-3) ": ";
-    color: var(--ink-muted);
-    font-weight: 500;
+    color: var(--muted);
+    font-weight: 600;
   }
 
   .triage-table td:nth-child(4)::before {
     content: var(--label-4) ": ";
-    color: var(--ink-muted);
-    font-weight: 500;
+    color: var(--muted);
+    font-weight: 600;
   }
 
   .triage-table td:nth-child(5)::before {
     content: var(--label-5) ": ";
-    color: var(--ink-muted);
-    font-weight: 500;
-  }
-
-  .triage-table td:nth-child(6)::before {
-    content: var(--label-6) ": ";
-    color: var(--ink-muted);
-    font-weight: 500;
+    color: var(--muted);
+    font-weight: 600;
   }
 }

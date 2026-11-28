@@ -122,32 +122,39 @@ export function SituationRoomWorkspace({
 
   if (!authSession || authSession.role === "OBSERVER") {
     return (
-      <div className="mx-auto my-8 max-w-md rounded-xl border border-[#DCE3EE] bg-white p-6 shadow-sm sm:p-8">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#EFF6FF] text-[#1E40AF]">
-          <Shield className="h-6 w-6" aria-hidden="true" />
+      <div className="artifact-sheet mx-auto my-8 max-w-md p-6 sm:p-8">
+        <div className="flex items-center justify-between border-b-2 border-[#16241d] pb-3">
+          <div>
+            <p className="tabular-mono text-[11px] font-bold tracking-wider text-[#4a5b52] uppercase">
+              CSO Situation Room · Accredited Desk
+            </p>
+            <h2 className="font-editorial text-2xl font-bold text-[#16241d]">
+              Staff Sign-In Docket
+            </h2>
+          </div>
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center border-2 border-[#16241d] bg-[#16241d] text-[#f1cf4a]">
+            <Shield className="h-5 w-5" aria-hidden="true" />
+          </div>
         </div>
-        <h2 className="mt-4 text-center text-base font-bold text-[#0F172A]">
-          Situation Room Staff Sign-In
-        </h2>
-        <p className="mt-1.5 text-center text-xs leading-relaxed text-[#526077]">
+        <p className="mt-3 text-xs leading-relaxed text-[#4a5b52]">
           Restricted to accredited CSO supervisors, independent auditors, and
           system administrators. Sessions use server-signed HMAC-SHA256 tokens
           and non-extractable device ECDSA keys.
         </p>
 
         {authSession?.role === "OBSERVER" && (
-          <div className="mt-4 rounded-md border border-[#FCD34D] bg-[#FFFBEB] p-3 text-xs text-[#9A4B06]">
+          <div className="mt-4 border-2 border-[#965307] bg-[#fdf4db] p-3 text-xs text-[#965307]">
             <strong>Access Forbidden (403):</strong> Your current Field Observer
             session ({authSession.name}) cannot access Situation Room
             operations.
           </div>
         )}
 
-        <form onSubmit={handleStaffLogin} method="POST" className="mt-5 space-y-3">
+        <form onSubmit={handleStaffLogin} method="POST" className="mt-5 space-y-3.5">
           <div>
             <label
               htmlFor="staff-credential-id"
-              className="mb-1 block text-xs font-semibold text-[#0F172A]"
+              className="mb-1 block text-xs font-bold text-[#16241d]"
             >
               Staff Credential ID
             </label>
@@ -159,13 +166,13 @@ export function SituationRoomWorkspace({
               value={staffCredentialId}
               onChange={(e) => setStaffCredentialId(e.target.value)}
               placeholder="e.g. SUP-YIAGA-104 or SUP-SITROOM-209"
-              className="tabular-mono min-h-11 w-full rounded-md border border-[#8A99AD] bg-white px-3 py-2 text-xs text-[#0F172A] placeholder-[#526077]"
+              className="tabular-mono min-h-11 w-full border-2 border-[#16241d] bg-white px-3 py-2 text-xs text-[#16241d] placeholder-[#4a5b52]"
             />
           </div>
           <div>
             <label
               htmlFor="staff-passcode"
-              className="mb-1 block text-xs font-semibold text-[#0F172A]"
+              className="mb-1 block text-xs font-bold text-[#16241d]"
             >
               Access Passcode
             </label>
@@ -177,14 +184,14 @@ export function SituationRoomWorkspace({
               value={staffPasscode}
               onChange={(e) => setStaffPasscode(e.target.value)}
               placeholder="Enter staff passcode"
-              className="min-h-11 w-full rounded-md border border-[#8A99AD] bg-white px-3 py-2 text-xs text-[#0F172A] placeholder-[#526077]"
+              className="min-h-11 w-full border-2 border-[#16241d] bg-white px-3 py-2 text-xs text-[#16241d] placeholder-[#4a5b52]"
             />
           </div>
 
           {staffLoginError && (
             <p
               role="alert"
-              className="rounded-md border border-[#FCA5A5] bg-[#FEF2F2] px-3 py-2 text-xs font-medium text-[#B91C1C]"
+              className="border-2 border-[#b82522] bg-[#fdeceb] px-3 py-2 text-xs font-semibold text-[#b82522]"
             >
               {staffLoginError}
             </p>
@@ -193,23 +200,23 @@ export function SituationRoomWorkspace({
           <button
             type="submit"
             disabled={isLoggingInStaff}
-            className="min-h-11 w-full rounded-md bg-[#1E40AF] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#1E3A8A] disabled:opacity-50"
+            className="btn-tactile-primary min-h-12 w-full px-4 py-2.5 text-sm disabled:opacity-50"
           >
-            {isLoggingInStaff ? "Verifying Credentials…" : "Sign In"}
+            {isLoggingInStaff ? "Verifying Credentials…" : "Sign In to Ledger"}
           </button>
         </form>
 
         {/* One-Click Hackathon Demo Quick-Fill (Still runs real /api/auth/login + WebCrypto ECDSA key registration) */}
-        <div className="mt-5 rounded-lg border border-[#DCE3EE] bg-[#F5F7FA] p-3.5">
-          <div className="text-xs font-semibold text-[#0F172A]">
-            Hackathon Evaluation Quick-Fill (Demo Credentials)
+        <div className="mt-6 border-2 border-dashed border-[#16241d]/40 bg-[#f3eee2] p-4">
+          <div className="tabular-mono text-xs font-bold text-[#16241d]">
+            HACKATHON EVALUATION QUICK-FILL
           </div>
-          <p className="mt-0.5 text-xs text-[#526077]">
+          <p className="mt-1 text-xs text-[#4a5b52]">
             Pre-fills accredited demo staff credentials for testing the 2-of-2
-            supervisor workflow. Override passcodes via environment variables in
-            hosted deployments.
+            supervisor sign-off workflow. Override passcodes via environment
+            variables in hosted deployments.
           </p>
-          <div className="mt-2.5 grid gap-2">
+          <div className="mt-3 grid gap-2">
             <button
               type="button"
               onClick={() => {
@@ -217,7 +224,7 @@ export function SituationRoomWorkspace({
                 setStaffPasscode("ZeroEye-Sup1-2026!");
                 setStaffLoginError(null);
               }}
-              className="min-h-11 rounded-md border border-[#8A99AD] bg-white px-3 py-2 text-left text-xs font-semibold text-[#0F172A] hover:bg-[#EDF1F7]"
+              className="btn-tactile-paper min-h-11 px-3 py-2 text-left text-xs"
             >
               Fill Supervisor 1 — Dr. Amina Bello (Yiaga Africa)
             </button>
@@ -228,7 +235,7 @@ export function SituationRoomWorkspace({
                 setStaffPasscode("ZeroEye-Sup2-2026!");
                 setStaffLoginError(null);
               }}
-              className="min-h-11 rounded-md border border-[#8A99AD] bg-white px-3 py-2 text-left text-xs font-semibold text-[#0F172A] hover:bg-[#EDF1F7]"
+              className="btn-tactile-paper min-h-11 px-3 py-2 text-left text-xs"
             >
               Fill Supervisor 2 — Barr. Chidi Nwosu (CSO Situation Room)
             </button>
@@ -239,7 +246,7 @@ export function SituationRoomWorkspace({
                 setStaffPasscode("ZeroEye-Audit-2026!");
                 setStaffLoginError(null);
               }}
-              className="min-h-11 rounded-md border border-[#8A99AD] bg-white px-3 py-2 text-left text-xs font-semibold text-[#0F172A] hover:bg-[#EDF1F7]"
+              className="btn-tactile-paper min-h-11 px-3 py-2 text-left text-xs"
             >
               Fill Independent Auditor — Elena Vance (Read-Only)
             </button>
@@ -376,17 +383,17 @@ export function SituationRoomWorkspace({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       {/* Situation Room Sub-Navigation: Live Ledger vs Track 5 Analytics */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="inline-flex rounded-lg border border-[#DCE3EE] bg-white p-1">
+        <div className="inline-flex border-2 border-[#16241d] bg-[#f3eee2] p-1">
           <button
             type="button"
             onClick={() => setSubView("ledger")}
-            className={`flex min-h-11 items-center gap-1.5 rounded-md px-3.5 py-2 text-xs font-semibold transition-colors ${
+            className={`flex min-h-10 items-center gap-1.5 px-3.5 py-2 text-xs font-bold transition-colors ${
               subView === "ledger"
-                ? "bg-[#1E40AF] text-white"
-                : "text-[#334155] hover:bg-[#F5F7FA]"
+                ? "border-2 border-[#16241d] bg-[#f1cf4a] text-[#16241d] shadow-[2px_2px_0_#16241d]"
+                : "border-2 border-transparent text-[#4a5b52] hover:bg-[#fbf9f3] hover:text-[#16241d]"
             }`}
           >
             <Layers className="h-4 w-4" aria-hidden="true" />
@@ -395,10 +402,10 @@ export function SituationRoomWorkspace({
           <button
             type="button"
             onClick={() => setSubView("insights")}
-            className={`flex min-h-11 items-center gap-1.5 rounded-md px-3.5 py-2 text-xs font-semibold transition-colors ${
+            className={`flex min-h-10 items-center gap-1.5 px-3.5 py-2 text-xs font-bold transition-colors ${
               subView === "insights"
-                ? "bg-[#1E40AF] text-white"
-                : "text-[#334155] hover:bg-[#F5F7FA]"
+                ? "border-2 border-[#16241d] bg-[#f1cf4a] text-[#16241d] shadow-[2px_2px_0_#16241d]"
+                : "border-2 border-transparent text-[#4a5b52] hover:bg-[#fbf9f3] hover:text-[#16241d]"
             }`}
           >
             <BarChart3 className="h-4 w-4" aria-hidden="true" />
@@ -411,64 +418,64 @@ export function SituationRoomWorkspace({
         <Track5InsightsPanel />
       ) : (
         <>
-          {/* Top 4-Card Telemetry Strip */}
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-lg border border-[#DCE3EE] bg-white p-3.5 shadow-2xs">
-              <div className="flex items-center justify-between text-xs font-medium text-[#526077]">
+          {/* Top 4-Cell Ruled Telemetry Strip */}
+          <div className="grid border-2 border-[#16241d] bg-[#fbf9f3] sm:grid-cols-2 lg:grid-cols-4 lg:divide-x-2 lg:divide-[#16241d]">
+            <div className="border-b-2 border-[#16241d] p-4 lg:border-b-0">
+              <div className="flex items-center justify-between text-xs font-bold text-[#4a5b52]">
                 <span>Verified Field Dossiers</span>
-                <ShieldCheck className="h-4 w-4 text-[#0F6E4B]" aria-hidden="true" />
+                <ShieldCheck className="h-4 w-4 text-[#116a43]" aria-hidden="true" />
               </div>
-              <div className="tabular-mono mt-1.5 text-2xl font-bold text-[#0F172A]">
+              <div className="tabular-mono mt-1.5 text-2xl font-bold text-[#16241d]">
                 {numberFormatter.format(verifiedCount)}{" "}
-                <span className="text-xs font-normal text-[#526077]">
+                <span className="text-xs font-normal text-[#4a5b52]">
                   / {numberFormatter.format(dossiers.length)}
                 </span>
               </div>
-              <div className="mt-1 text-[11px] font-medium text-[#0F6E4B]">
+              <div className="tabular-mono mt-1 text-[11px] font-semibold text-[#116a43]">
                 Registered Device ECDSA P-256
               </div>
             </div>
 
-            <div className="rounded-lg border border-[#DCE3EE] bg-white p-3.5 shadow-2xs">
-              <div className="flex items-center justify-between text-xs font-medium text-[#526077]">
+            <div className="border-b-2 border-[#16241d] p-4 lg:border-b-0">
+              <div className="flex items-center justify-between text-xs font-bold text-[#4a5b52]">
                 <span>Groth16 Geofence Proofs</span>
-                <Zap className="h-4 w-4 text-[#1E40AF]" aria-hidden="true" />
+                <Zap className="h-4 w-4 text-[#16241d]" aria-hidden="true" />
               </div>
-              <div className="tabular-mono mt-1.5 text-2xl font-bold text-[#0F172A]">
+              <div className="tabular-mono mt-1.5 text-2xl font-bold text-[#16241d]">
                 {meanVerifyMs}{" "}
-                <span className="text-xs font-normal text-[#526077]">ms avg</span>
+                <span className="text-xs font-normal text-[#4a5b52]">ms avg</span>
               </div>
-              <div className="mt-1 text-[11px] font-medium text-[#334155]">
+              <div className="tabular-mono mt-1 text-[11px] font-medium text-[#4a5b52]">
                 Poseidon(4) + PU Bounds Checked
               </div>
             </div>
 
-            <div className="rounded-lg border border-[#DCE3EE] bg-white p-3.5 shadow-2xs">
-              <div className="flex items-center justify-between text-xs font-medium text-[#526077]">
+            <div className="border-b-2 border-[#16241d] p-4 sm:border-b-0">
+              <div className="flex items-center justify-between text-xs font-bold text-[#4a5b52]">
                 <span>Dual-Supervisor Gate</span>
-                <Activity className="h-4 w-4 text-[#9A4B06]" aria-hidden="true" />
+                <Activity className="h-4 w-4 text-[#965307]" aria-hidden="true" />
               </div>
-              <div className="tabular-mono mt-1.5 text-2xl font-bold text-[#0F172A]">
+              <div className="tabular-mono mt-1.5 text-2xl font-bold text-[#16241d]">
                 {numberFormatter.format(dualSignedCount)}{" "}
-                <span className="text-xs font-normal text-[#526077]">Published</span>
+                <span className="text-xs font-normal text-[#4a5b52]">Published</span>
               </div>
-              <div className="mt-1 text-[11px] font-medium text-[#9A4B06]">
+              <div className="tabular-mono mt-1 text-[11px] font-semibold text-[#965307]">
                 {dossiers.length - dualSignedCount} awaiting 2nd CSO signature
               </div>
             </div>
 
-            <div className="rounded-lg border border-[#DCE3EE] bg-white p-3.5 shadow-2xs">
-              <div className="flex items-center justify-between text-xs font-medium text-[#526077]">
+            <div className="p-4">
+              <div className="flex items-center justify-between text-xs font-bold text-[#4a5b52]">
                 <span>Matched SMS Anchors</span>
-                <Radio className="h-4 w-4 text-[#1E40AF]" aria-hidden="true" />
+                <Radio className="h-4 w-4 text-[#116a43]" aria-hidden="true" />
               </div>
-              <div className="tabular-mono mt-1.5 text-2xl font-bold text-[#0F172A]">
+              <div className="tabular-mono mt-1.5 text-2xl font-bold text-[#16241d]">
                 {numberFormatter.format(anchoredCount)}{" "}
-                <span className="text-xs font-normal text-[#526077]">
+                <span className="text-xs font-normal text-[#4a5b52]">
                   / {numberFormatter.format(dossiers.length)}
                 </span>
               </div>
-              <div className="mt-1 text-[11px] font-medium text-[#334155]">
+              <div className="tabular-mono mt-1 text-[11px] font-medium text-[#4a5b52]">
                 Pre-Registered Out-of-Band Locks
               </div>
             </div>
@@ -480,15 +487,15 @@ export function SituationRoomWorkspace({
               aria-labelledby="ledger-heading"
               className="flex flex-col gap-3 lg:col-span-7"
             >
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#DCE3EE] bg-white p-4 shadow-2xs">
+              <div className="artifact-sheet-flat flex flex-wrap items-center justify-between gap-3 p-4">
                 <div>
                   <h1
                     id="ledger-heading"
-                    className="font-editorial text-lg font-semibold text-[#0F172A]"
+                    className="font-editorial text-xl font-bold text-[#16241d]"
                   >
                     Situation Room Triage Ledger
                   </h1>
-                  <p className="text-xs text-[#526077]">
+                  <p className="text-xs text-[#4a5b52]">
                     Sorted automatically by manual-review flags and ONNX
                     predicted severity (0–4).
                   </p>
@@ -497,7 +504,7 @@ export function SituationRoomWorkspace({
                 <div className="flex flex-wrap items-center gap-2">
                   <div className="relative">
                     <Search
-                      className="pointer-events-none absolute top-3.5 left-2.5 h-3.5 w-3.5 text-[#526077]"
+                      className="pointer-events-none absolute top-3.5 left-2.5 h-3.5 w-3.5 text-[#4a5b52]"
                       aria-hidden="true"
                     />
                     <label htmlFor="dossier-search" className="sr-only">
@@ -509,19 +516,19 @@ export function SituationRoomWorkspace({
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="Filter PU code or note…"
-                      className="min-h-11 rounded-md border border-[#8A99AD] bg-white py-2 pr-3 pl-8 text-xs text-[#0F172A] placeholder-[#526077]"
+                      className="min-h-11 border-2 border-[#16241d] bg-white py-2 pr-3 pl-8 text-xs text-[#16241d] placeholder-[#4a5b52]"
                     />
                   </div>
                   <div className="flex items-center gap-1.5">
                     <SlidersHorizontal
-                      className="h-3.5 w-3.5 text-[#526077]"
+                      className="h-3.5 w-3.5 text-[#4a5b52]"
                       aria-hidden="true"
                     />
                     <select
                       aria-label="Filter by Electoral Act classification"
                       value={categoryFilter}
                       onChange={(e) => setCategoryFilter(e.target.value)}
-                      className="min-h-11 rounded-md border border-[#8A99AD] bg-white px-3 py-2 text-xs font-medium text-[#0F172A]"
+                      className="min-h-11 border-2 border-[#16241d] bg-white px-3 py-2 text-xs font-bold text-[#16241d]"
                     >
                       <option value="ALL">All Classifications</option>
                       {Object.entries(ELECTORAL_ACT_TAXONOMY).map(([k, v]) => (
@@ -561,18 +568,18 @@ export function SituationRoomWorkspace({
                       key={pill.id}
                       type="button"
                       onClick={() => setTriageStatusFilter(pill.id)}
-                      className={`flex min-h-11 items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                      className={`flex min-h-10 items-center gap-1.5 border-2 px-3 py-1.5 text-xs font-bold transition-colors ${
                         active
-                          ? "border-[#1E40AF] bg-[#1E40AF] text-white"
-                          : "border-[#DCE3EE] bg-white text-[#334155] hover:bg-[#F5F7FA]"
+                          ? "border-[#16241d] bg-[#16241d] text-[#f1cf4a]"
+                          : "border-[#16241d]/35 bg-[#fbf9f3] text-[#16241d] hover:border-[#16241d] hover:bg-[#f3eee2]"
                       }`}
                     >
                       <span>{pill.label}</span>
                       <span
-                        className={`tabular-mono rounded px-1.5 py-0.5 text-[11px] ${
+                        className={`tabular-mono px-1.5 py-0.5 text-[11px] ${
                           active
-                            ? "bg-white/20 text-white"
-                            : "bg-[#EDF1F7] text-[#0F172A]"
+                            ? "bg-[#f1cf4a] text-[#16241d]"
+                            : "border border-[#16241d]/20 bg-[#f3eee2] text-[#16241d]"
                         }`}
                       >
                         {numberFormatter.format(pill.count)}
@@ -582,18 +589,18 @@ export function SituationRoomWorkspace({
                 })}
               </div>
 
-              <div className="table-wrapper rounded-lg shadow-2xs">
+              <div className="table-wrapper">
                 <table className="triage-table text-left text-xs">
                   <thead>
-                    <tr className="border-b border-[#DCE3EE] text-xs font-semibold whitespace-nowrap text-[#334155]">
+                    <tr className="border-b-2 border-[#16241d] text-xs font-bold whitespace-nowrap text-[#16241d]">
                       <th className="px-3.5 py-3">Polling Unit</th>
                       <th className="px-3.5 py-3">ONNX Triage &amp; Severity</th>
-                      <th className="px-3.5 py-3">Tamper Seal</th>
+                      <th className="px-3.5 py-3">Integrity Seal</th>
                       <th className="px-3.5 py-3">Supervisor Gate</th>
                       <th className="px-3.5 py-3">Time</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#DCE3EE]">
+                  <tbody className="divide-y divide-[#16241d]/18">
                     {filteredDossiers.map((d) => {
                       const isSelected = selectedDossier?.id === d.id;
                       const verified =
@@ -609,19 +616,21 @@ export function SituationRoomWorkspace({
                           tabIndex={0}
                           aria-selected={isSelected}
                           className={`cursor-pointer transition-colors ${
-                            isSelected ? "bg-[#EFF6FF]" : "hover:bg-[#F5F7FA]"
+                            isSelected
+                              ? "bg-[#f1cf4a]/30"
+                              : "hover:bg-[#f3eee2]"
                           }`}
                         >
-                          <th className="px-3.5 py-3 font-semibold whitespace-nowrap text-[#0F172A]">
+                          <th className="px-3.5 py-3 font-bold whitespace-nowrap text-[#16241d]">
                             <div translate="no" className="tabular-mono text-xs">
                               {d.pollingUnit?.code}
                             </div>
-                            <div className="mt-0.5 text-[11px] font-normal text-[#526077]">
+                            <div className="mt-0.5 text-[11px] font-normal text-[#4a5b52]">
                               {d.pollingUnit?.state}
                             </div>
                           </th>
                           <td className="px-3.5 py-3">
-                            <div className="flex flex-wrap items-center gap-1.5 font-semibold text-[#0F172A]">
+                            <div className="flex flex-wrap items-center gap-1.5 font-bold text-[#16241d]">
                               <span>
                                 {ELECTORAL_ACT_TAXONOMY[
                                   d.edgeAiTriage?.incident_category ??
@@ -629,26 +638,26 @@ export function SituationRoomWorkspace({
                                 ]?.shortTitle}
                               </span>
                               <span
-                                className={`tabular-mono rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                                className={`tabular-mono border px-1.5 py-0.5 text-[10px] font-bold ${
                                   sev >= 3.0
-                                    ? "bg-[#FEF2F2] text-[#B91C1C]"
+                                    ? "border-[#b82522] bg-[#fdeceb] text-[#b82522]"
                                     : sev >= 2.0
-                                    ? "bg-[#FFFBEB] text-[#9A4B06]"
-                                    : "bg-[#ECFDF5] text-[#0F6E4B]"
+                                    ? "border-[#965307] bg-[#fdf4db] text-[#965307]"
+                                    : "border-[#116a43] bg-[#e7f4ec] text-[#116a43]"
                                 }`}
                               >
                                 Sev {sev.toFixed(1)}/4
                               </span>
                             </div>
-                            <div className="mt-0.5 flex flex-wrap items-center gap-1 text-[11px] text-[#526077]">
+                            <div className="mt-1 flex flex-wrap items-center gap-1 text-[11px] text-[#4a5b52]">
                               <span>{d.edgeAiTriage?.voice_language}</span>
                               {d.edgeAiTriage?.executionTier && (
-                                <span className="tabular-mono rounded bg-[#F1F5F9] px-1 py-0.5 text-[10px] text-[#475569]">
+                                <span className="tabular-mono border border-[#16241d]/20 bg-[#f3eee2] px-1 py-0.5 text-[10px] text-[#16241d]">
                                   {d.edgeAiTriage.executionTier}
                                 </span>
                               )}
                               {isDossierNeedsReview(d) && (
-                                <span className="rounded border border-[#FCA5A5] bg-[#FEF2F2] px-1 text-[10px] font-semibold text-[#DC2626]">
+                                <span className="border border-[#b82522] bg-[#fdeceb] px-1 text-[10px] font-bold text-[#b82522]">
                                   Review Required
                                 </span>
                               )}
@@ -656,40 +665,40 @@ export function SituationRoomWorkspace({
                           </td>
                           <td className="px-3.5 py-3 whitespace-nowrap">
                             <span
-                              className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold ${
+                              className={`rubber-stamp inline-flex items-center gap-1 text-[10px] ${
                                 verified
-                                  ? "border-[#6EE7B7] bg-[#ECFDF5] text-[#0F6E4B]"
+                                  ? "rubber-stamp-verified"
                                   : isDemoGps
-                                  ? "border-[#FCD34D] bg-[#FFFBEB] text-[#9A4B06]"
-                                  : "border-[#FCA5A5] bg-[#FEF2F2] text-[#B91C1C]"
+                                  ? "rubber-stamp-amber"
+                                  : "rubber-stamp-crimson"
                               }`}
                             >
                               {verified ? (
-                                <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                                <ShieldCheck className="h-3 w-3" aria-hidden="true" />
                               ) : (
-                                <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
+                                <ShieldAlert className="h-3 w-3" aria-hidden="true" />
                               )}
                               <span>
                                 {verified
-                                  ? "Intact"
+                                  ? "INTACT"
                                   : isDemoGps
-                                  ? "Demo GPS"
-                                  : "Flagged"}
+                                  ? "DEMO GPS"
+                                  : "FLAGGED"}
                               </span>
                             </span>
                           </td>
                           <td className="px-3.5 py-3 whitespace-nowrap">
                             <span
-                              className={`tabular-mono inline-block rounded-md border px-2 py-0.5 text-[11px] font-semibold ${
+                              className={`tabular-mono inline-block border-2 px-2 py-0.5 text-[11px] font-bold ${
                                 d.supervisorSignOffs.length >= 2
-                                  ? "border-[#6EE7B7] bg-[#ECFDF5] text-[#0F6E4B]"
-                                  : "border-[#FCD34D] bg-[#FFFBEB] text-[#9A4B06]"
+                                  ? "border-[#116a43] bg-[#e7f4ec] text-[#116a43]"
+                                  : "border-[#965307] bg-[#fdf4db] text-[#965307]"
                               }`}
                             >
                               {d.supervisorSignOffs.length}/2 Signed
                             </span>
                           </td>
-                          <td className="tabular-mono px-3.5 py-3 text-[11px] whitespace-nowrap text-[#526077]">
+                          <td className="tabular-mono px-3.5 py-3 text-[11px] whitespace-nowrap text-[#4a5b52]">
                             {timeFormatter.format(
                               new Date(d.merkleSeal.capturedAtIso)
                             )}
@@ -702,23 +711,28 @@ export function SituationRoomWorkspace({
               </div>
             </section>
 
-            {/* Right 5 Columns: Selected Dossier Inspector & Dual-Supervisor Sign-Off */}
+            {/* Right 5 Columns: Selected Dossier Archival Folder & Dual-Supervisor Sign-Off */}
             <aside
               aria-label="Selected Dossier Forensic Inspector"
-              className="ledger-panel rounded-lg border border-[#DCE3EE] bg-white p-5 shadow-2xs lg:col-span-5"
+              className="artifact-sheet p-5 lg:col-span-5"
             >
               {selectedDossier ? (
                 <div className="space-y-4 text-xs">
-                  <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[#DCE3EE] pb-3.5">
+                  <div className="flex flex-wrap items-start justify-between gap-2 border-b-2 border-[#16241d] pb-3.5">
                     <div>
+                      <p className="tabular-mono text-[10px] font-bold tracking-wider text-[#4a5b52] uppercase">
+                        Dossier File
+                      </p>
                       <h2
                         translate="no"
-                        className="tabular-mono text-sm font-semibold text-[#0F172A]"
+                        className="tabular-mono text-sm font-bold text-[#16241d]"
                       >
                         {selectedDossier.id}
                       </h2>
-                      <p className="mt-0.5 text-xs text-[#526077]">
-                        <span translate="no">{selectedDossier.pollingUnit.code}</span>{" "}
+                      <p className="mt-0.5 text-xs text-[#4a5b52]">
+                        <span translate="no" className="font-semibold text-[#16241d]">
+                          {selectedDossier.pollingUnit.code}
+                        </span>{" "}
                         • {selectedDossier.pollingUnit.name}
                       </p>
                     </div>
@@ -726,14 +740,14 @@ export function SituationRoomWorkspace({
                       <button
                         type="button"
                         onClick={() => onInspectLeaves(selectedDossier)}
-                        className="min-h-11 rounded-md border border-[#8A99AD] bg-white px-3 py-2 text-xs font-semibold text-[#0F172A] hover:bg-[#EDF1F7]"
+                        className="btn-tactile-paper min-h-10 px-3 py-1.5 text-xs"
                       >
                         Inspect Leaves
                       </button>
                       <button
                         type="button"
                         onClick={() => onAuditInVerifier(selectedDossier)}
-                        className="min-h-11 rounded-md border border-[#1E40AF] bg-[#EFF6FF] px-3 py-2 text-xs font-semibold text-[#1E40AF] hover:bg-[#DBEAFE]"
+                        className="btn-tactile-ink min-h-10 px-3 py-1.5 text-xs"
                       >
                         Audit in Verifier
                       </button>
@@ -741,7 +755,7 @@ export function SituationRoomWorkspace({
                   </div>
 
                   {selectedDossier.merkleSeal?.redactedImageDataUrl && (
-                    <div className="overflow-hidden rounded-md border border-[#DCE3EE] bg-[#11151C]">
+                    <div className="overflow-hidden border-2 border-[#16241d] bg-[#141918]">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={selectedDossier.merkleSeal.redactedImageDataUrl}
@@ -751,22 +765,22 @@ export function SituationRoomWorkspace({
                     </div>
                   )}
 
-                  {/* Honest Provenance Badges */}
-                  <div className="flex flex-wrap gap-1.5 text-[10px]">
-                    <span className="tabular-mono rounded border border-[#DCE3EE] bg-[#F5F7FA] px-2 py-0.5 text-[#334155]">
+                  {/* Honest Provenance Stamps */}
+                  <div className="flex flex-wrap gap-1.5 text-[11px]">
+                    <span className="tabular-mono border border-[#16241d]/30 bg-[#f3eee2] px-2 py-0.5 font-semibold text-[#16241d]">
                       GPS: {selectedDossier.gpsSource ?? "HARDWARE_GNSS"}
                     </span>
-                    <span className="tabular-mono rounded border border-[#DCE3EE] bg-[#F5F7FA] px-2 py-0.5 text-[#334155]">
+                    <span className="tabular-mono border border-[#16241d]/30 bg-[#f3eee2] px-2 py-0.5 font-semibold text-[#16241d]">
                       IMU: {selectedDossier.sensorLiveness?.telemetrySource ?? "HARDWARE_MEMS"}
                     </span>
-                    <span className="tabular-mono rounded border border-[#DCE3EE] bg-[#F5F7FA] px-2 py-0.5 text-[#334155]">
+                    <span className="tabular-mono border border-[#16241d]/30 bg-[#f3eee2] px-2 py-0.5 font-semibold text-[#16241d]">
                       PII: {selectedDossier.edgeAiTriage?.pii_redaction?.detectionBackend ?? "Manual_Only"}
                     </span>
                     <span
-                      className={`tabular-mono rounded border px-2 py-0.5 font-semibold ${
+                      className={`tabular-mono border px-2 py-0.5 font-bold ${
                         selectedDossier.verification?.smsAnchorMatched
-                          ? "border-[#6EE7B7] bg-[#ECFDF5] text-[#0F6E4B]"
-                          : "border-[#FCD34D] bg-[#FFFBEB] text-[#9A4B06]"
+                          ? "border-[#116a43] bg-[#e7f4ec] text-[#116a43]"
+                          : "border-[#965307] bg-[#fdf4db] text-[#965307]"
                       }`}
                     >
                       SMS Anchor:{" "}
@@ -777,10 +791,10 @@ export function SituationRoomWorkspace({
                   </div>
 
                   {/* ONNX Triage Output & Multilingual Transcript */}
-                  <div className="rounded-md border border-[#DCE3EE] bg-[#F5F7FA] p-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-[#334155]">
+                  <div className="ruled-paper border-2 border-[#16241d] p-3.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-[#4a5b52]">
                       <span>{selectedDossier.edgeAiTriage?.electoral_act_section}</span>
-                      <span className="tabular-mono">
+                      <span className="tabular-mono text-[#16241d]">
                         Sev {(selectedDossier.edgeAiTriage?.predictedSeverity ?? 1).toFixed(1)}/4 •{" "}
                         {Math.round(
                           (selectedDossier.edgeAiTriage?.opticalConfidence ??
@@ -790,17 +804,17 @@ export function SituationRoomWorkspace({
                         % conf
                       </span>
                     </div>
-                    <p className="mt-1.5 text-xs leading-relaxed text-[#0F172A]">
+                    <p className="mt-2 text-sm leading-relaxed font-medium text-[#16241d]">
                       “{selectedDossier.edgeAiTriage?.voice_transcript}”
                     </p>
                     {selectedDossier.edgeAiTriage?.english_translation &&
                       selectedDossier.edgeAiTriage.english_translation !==
                         selectedDossier.edgeAiTriage.voice_transcript && (
-                        <div className="mt-2 rounded border border-[#E2E8F0] bg-white p-2">
-                          <div className="text-[10px] font-semibold text-[#64748B]">
+                        <div className="mt-2.5 border-t border-dashed border-[#16241d]/30 pt-2">
+                          <div className="tabular-mono text-[10px] font-bold text-[#4a5b52] uppercase">
                             English Translation ({selectedDossier.edgeAiTriage.voice_language})
                           </div>
-                          <p className="mt-0.5 text-xs italic text-[#1E293B]">
+                          <p className="mt-0.5 text-xs italic text-[#16241d]">
                             “{selectedDossier.edgeAiTriage.english_translation}”
                           </p>
                         </div>
@@ -808,31 +822,36 @@ export function SituationRoomWorkspace({
                   </div>
 
                   {/* Dual-Supervisor Gate */}
-                  <div className="rounded-md border border-[#DCE3EE] bg-white p-3.5">
-                    <div className="mb-2.5 flex items-center justify-between">
-                      <h3 className="text-xs font-semibold text-[#0F172A]">
+                  <div className="border-2 border-[#16241d] bg-[#f3eee2] p-4">
+                    <div className="mb-3 flex items-center justify-between">
+                      <h3 className="font-editorial text-base font-bold text-[#16241d]">
                         Accredited Supervisor Sign-Off Gate
                       </h3>
-                      <span className="tabular-mono rounded border border-[#DCE3EE] bg-[#F5F7FA] px-2 py-0.5 text-[11px] font-semibold text-[#526077]">
+                      <span className="tabular-mono border-2 border-[#16241d] bg-[#fbf9f3] px-2 py-0.5 text-[11px] font-bold text-[#16241d]">
                         {selectedDossier.supervisorSignOffs.length} of 2 Signed
                       </span>
                     </div>
 
                     {selectedDossier.supervisorSignOffs.length > 0 && (
-                      <ul className="mb-3 space-y-1.5 border-b border-[#DCE3EE] pb-2.5">
+                      <ul className="mb-3 space-y-2 border-b-2 border-dashed border-[#16241d]/25 pb-3">
                         {selectedDossier.supervisorSignOffs.map((s) => (
                           <li
                             key={s.supervisorId}
-                            className="flex items-center justify-between text-xs"
+                            className="flex flex-wrap items-baseline justify-between gap-2 bg-[#fbf9f3] px-2.5 py-2 border border-[#16241d]/25"
                           >
-                            <span className="font-medium text-[#0F172A]">
-                              <Check
-                                className="mr-1.5 inline h-3.5 w-3.5 text-[#0F6E4B]"
-                                aria-hidden="true"
-                              />
-                              {s.supervisorName} ({s.organization})
-                            </span>
-                            <span className="tabular-mono text-[11px] text-[#526077]">
+                            <div>
+                              <span className="font-hand block text-xl leading-none font-bold text-[#16241d]">
+                                {s.supervisorName}
+                              </span>
+                              <span className="mt-0.5 flex items-center gap-1 text-[11px] font-semibold text-[#116a43]">
+                                <Check
+                                  className="h-3.5 w-3.5"
+                                  aria-hidden="true"
+                                />
+                                {s.organization}
+                              </span>
+                            </div>
+                            <span className="tabular-mono text-[11px] text-[#4a5b52]">
                               {dateTimeFormatter.format(new Date(s.signedAtIso))}
                             </span>
                           </li>
@@ -842,14 +861,14 @@ export function SituationRoomWorkspace({
 
                     {selectedDossier.supervisorSignOffs.length < 2 ? (
                       authSession.role !== "SUPERVISOR" ? (
-                        <div className="rounded-md border border-[#FCD34D] bg-[#FFFBEB] p-3 text-xs text-[#9A4B06]">
-                          <p className="font-semibold">
+                        <div className="border-2 border-[#965307] bg-[#fdf4db] p-3 text-xs text-[#965307]">
+                          <p className="font-bold">
                             Supervisor Role Required to Sign Off
                           </p>
                           <button
                             type="button"
                             onClick={onSignOut}
-                            className="mt-2 min-h-11 rounded-md border border-[#8A99AD] bg-white px-3 py-1.5 text-xs font-semibold text-[#0F172A]"
+                            className="btn-tactile-paper mt-2 min-h-10 px-3 py-1.5 text-xs"
                           >
                             Sign Out to Switch Account
                           </button>
@@ -857,7 +876,7 @@ export function SituationRoomWorkspace({
                       ) : selectedDossier.supervisorSignOffs.some(
                           (s) => s.supervisorId === authSession.userId
                         ) ? (
-                        <div className="rounded-md border border-[#FCD34D] bg-[#FFFBEB] p-2.5 text-xs text-[#9A4B06]">
+                        <div className="border-2 border-[#965307] bg-[#fdf4db] p-3 text-xs font-medium text-[#965307]">
                           You ({authSession.name}) have already signed. A
                           distinct second supervisor must co-sign to publish.
                         </div>
@@ -868,7 +887,7 @@ export function SituationRoomWorkspace({
                           className="space-y-2.5"
                         >
                           {supError && (
-                            <p role="alert" className="text-xs font-medium text-[#B91C1C]">
+                            <p role="alert" className="text-xs font-bold text-[#b82522]">
                               {supError}
                             </p>
                           )}
@@ -877,27 +896,32 @@ export function SituationRoomWorkspace({
                             value={supNotes}
                             onChange={(e) => setSupNotes(e.target.value)}
                             placeholder="Review endorsement note…"
-                            className="min-h-11 w-full rounded-md border border-[#8A99AD] bg-white px-3 py-2 text-xs text-[#0F172A]"
+                            className="min-h-11 w-full border-2 border-[#16241d] bg-white px-3 py-2 text-xs text-[#16241d] placeholder-[#4a5b52]"
                           />
                           <button
                             type="submit"
-                            className="min-h-11 w-full rounded-md bg-[#1E40AF] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#1E3A8A]"
+                            className="btn-tactile-primary min-h-12 w-full px-4 py-2.5 text-xs"
                           >
-                            Sign with Device ECDSA Key (
+                            Counter-Sign with Device ECDSA Key (
                             {selectedDossier.supervisorSignOffs.length + 1} of 2)
                           </button>
                         </form>
                       )
                     ) : (
-                      <div className="flex items-center gap-2 rounded-md border border-[#6EE7B7] bg-[#ECFDF5] px-3 py-2 text-xs font-semibold text-[#0F6E4B]">
-                        <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
-                        <span>Dual supervisor threshold met. Published.</span>
+                      <div className="flex items-center justify-between gap-2 border-2 border-[#116a43] bg-[#e7f4ec] px-3 py-2.5 text-xs font-bold text-[#116a43]">
+                        <span className="flex items-center gap-2">
+                          <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+                          <span>Dual supervisor threshold met. Published.</span>
+                        </span>
+                        <span className="rubber-stamp rubber-stamp-verified text-[10px]">
+                          2/2 SIGNED
+                        </span>
                       </div>
                     )}
                   </div>
                 </div>
               ) : (
-                <div className="flex h-64 items-center justify-center text-xs text-[#526077]">
+                <div className="flex h-64 items-center justify-center text-xs text-[#4a5b52]">
                   Select a dossier from the ledger to inspect.
                 </div>
               )}

@@ -105,25 +105,28 @@ export function EncryptedOutboxWorkspace({
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-[#DCE3EE] bg-white p-5 shadow-2xs">
+    <div className="space-y-5">
+      <div className="artifact-sheet flex flex-wrap items-center justify-between gap-4 p-5">
         <div>
-          <h1 className="font-editorial text-xl font-semibold text-[#0F172A]">
+          <p className="tabular-mono text-[11px] font-bold tracking-wider text-[#4a5b52] uppercase">
+            Handset AES-GCM Vault · Track 5E Feedback Loop
+          </p>
+          <h1 className="font-editorial text-2xl font-bold text-[#16241d]">
             Saved Reports, SMS Backup &amp; Handling Status
           </h1>
-          <p className="mt-1 text-sm text-[#526077]">
+          <p className="mt-1 text-sm text-[#4a5b52]">
             Reports are encrypted on this phone. Send the 160-character SMS code
             when data fails, check whether the Situation Room received and
             reviewed your report, or wipe this device vault for safety.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
             onClick={handleSync}
             disabled={isSyncing}
-            className="flex min-h-11 min-w-[44px] items-center gap-2 rounded-md bg-[#1E40AF] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#1E3A8A] disabled:opacity-50"
+            className="btn-tactile-primary flex min-h-11 min-w-[44px] items-center gap-2 px-4 py-2.5 text-xs disabled:opacity-50"
           >
             <RefreshCw
               className={`h-4 w-4 ${isSyncing ? "animate-spin" : ""}`}
@@ -139,27 +142,27 @@ export function EncryptedOutboxWorkspace({
                 setConfirmWipe(true);
                 setWipeFeedback(null);
               }}
-              className="flex min-h-11 min-w-[44px] items-center gap-1.5 rounded-md border border-[#FCA5A5] bg-[#FEF2F2] px-3.5 py-2.5 text-xs font-semibold text-[#B91C1C] transition-colors hover:bg-[#FEE2E2]"
+              className="flex min-h-11 min-w-[44px] items-center gap-1.5 border-2 border-[#b82522] bg-[#fdeceb] px-3.5 py-2.5 text-xs font-bold text-[#b82522] transition-colors hover:bg-[#b82522] hover:text-white"
             >
               <AlertTriangle className="h-4 w-4" aria-hidden="true" />
               <span>Emergency Wipe Vault</span>
             </button>
           ) : (
-            <div className="flex items-center gap-2 rounded-md border border-[#B91C1C] bg-[#FEF2F2] px-3 py-1.5 text-xs">
-              <span className="font-semibold text-[#B91C1C]">
+            <div className="flex flex-wrap items-center gap-2 border-2 border-[#b82522] bg-[#fdeceb] px-3 py-1.5 text-xs">
+              <span className="font-bold text-[#b82522]">
                 Delete all local reports &amp; keys?
               </span>
               <button
                 type="button"
                 onClick={handleConfirmWipe}
-                className="min-h-11 rounded bg-[#B91C1C] px-3 py-1.5 font-semibold text-white hover:bg-red-800"
+                className="min-h-10 bg-[#b82522] px-3 py-1.5 font-bold text-white hover:bg-red-800"
               >
                 Confirm Wipe
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmWipe(false)}
-                className="min-h-11 rounded border border-[#8A99AD] bg-white px-2.5 py-1.5 font-semibold text-[#0F172A]"
+                className="btn-tactile-paper min-h-10 px-2.5 py-1.5"
               >
                 Cancel
               </button>
@@ -169,11 +172,11 @@ export function EncryptedOutboxWorkspace({
       </div>
 
       {/* Track 5E Feedback Loop: Anonymous Receipt ID Status Tracker */}
-      <section className="rounded-lg border border-[#DCE3EE] bg-white p-5 shadow-2xs">
-        <h2 className="text-sm font-semibold text-[#0F172A]">
+      <section className="artifact-sheet-flat p-5">
+        <h2 className="font-editorial text-lg font-bold text-[#16241d]">
           Track Report Receipt &amp; Handling Status (Anonymous Feedback Loop)
         </h2>
-        <p className="mt-0.5 text-xs text-[#526077]">
+        <p className="mt-0.5 text-xs text-[#4a5b52]">
           Enter any report receipt ID to check whether it was received by the
           Situation Room and how supervisors handled it—without logging in or
           revealing your identity.
@@ -187,7 +190,7 @@ export function EncryptedOutboxWorkspace({
         >
           <div className="relative min-w-[220px] flex-1">
             <Search
-              className="pointer-events-none absolute top-3.5 left-3 h-4 w-4 text-[#526077]"
+              className="pointer-events-none absolute top-3.5 left-3 h-4 w-4 text-[#4a5b52]"
               aria-hidden="true"
             />
             <label htmlFor="receipt-lookup-input" className="sr-only">
@@ -199,29 +202,29 @@ export function EncryptedOutboxWorkspace({
               value={receiptLookupId}
               onChange={(e) => setReceiptLookupId(e.target.value)}
               placeholder="Enter report receipt ID (e.g. ZE-LA-011-08-024-…)"
-              className="tabular-mono min-h-11 w-full rounded-md border border-[#8A99AD] bg-white py-2 pr-3 pl-9 text-xs text-[#0F172A] placeholder-[#526077]"
+              className="tabular-mono min-h-11 w-full border-2 border-[#16241d] bg-white py-2 pr-3 pl-9 text-xs text-[#16241d] placeholder-[#4a5b52]"
             />
           </div>
           <button
             type="submit"
             disabled={!receiptLookupId.trim() || Boolean(loadingStatusId)}
-            className="min-h-11 rounded-md border border-[#1E40AF] bg-[#EFF6FF] px-4 py-2 text-xs font-semibold text-[#1E40AF] hover:bg-[#DBEAFE] disabled:opacity-50"
+            className="btn-tactile-ink min-h-11 px-4 py-2 text-xs disabled:opacity-50"
           >
             Check Status
           </button>
         </form>
 
         {standaloneLookupResult && (
-          <div className="mt-3 rounded-md border border-[#DCE3EE] bg-[#F5F7FA] p-3.5 text-xs">
+          <div className="mt-4 border-2 border-[#16241d] bg-[#f3eee2] p-4 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="tabular-mono font-semibold text-[#0F172A]">
+              <span className="tabular-mono font-bold text-[#16241d]">
                 {standaloneLookupResult.id}
               </span>
               <span
-                className={`rounded border px-2 py-0.5 font-semibold ${
+                className={`rubber-stamp text-[10px] ${
                   standaloneLookupResult.found
-                    ? "border-[#6EE7B7] bg-[#ECFDF5] text-[#0F6E4B]"
-                    : "border-[#FCD34D] bg-[#FFFBEB] text-[#9A4B06]"
+                    ? "rubber-stamp-verified"
+                    : "rubber-stamp-amber"
                 }`}
               >
                 {standaloneLookupResult.stageLabel}
@@ -232,27 +235,27 @@ export function EncryptedOutboxWorkspace({
                 {standaloneLookupResult.timeline.map((item) => (
                   <li
                     key={item.step}
-                    className={`rounded border p-2.5 ${
+                    className={`border-2 p-2.5 ${
                       item.completed
-                        ? "border-[#6EE7B7] bg-white text-[#0F172A]"
-                        : "border-[#DCE3EE] bg-[#F8FAFC] text-[#526077]"
+                        ? "border-[#116a43] bg-[#fbf9f3] text-[#16241d]"
+                        : "border-[#16241d]/25 bg-[#f3eee2] text-[#4a5b52]"
                     }`}
                   >
-                    <div className="flex items-center gap-1.5 font-semibold">
+                    <div className="flex items-center gap-1.5 font-bold">
                       {item.completed ? (
                         <CheckCircle2
-                          className="h-3.5 w-3.5 shrink-0 text-[#0F6E4B]"
+                          className="h-3.5 w-3.5 shrink-0 text-[#116a43]"
                           aria-hidden="true"
                         />
                       ) : (
                         <Clock
-                          className="h-3.5 w-3.5 shrink-0 text-[#9A4B06]"
+                          className="h-3.5 w-3.5 shrink-0 text-[#965307]"
                           aria-hidden="true"
                         />
                       )}
                       <span>{item.step}</span>
                     </div>
-                    <p className="mt-1 text-xs text-[#526077]">{item.detail}</p>
+                    <p className="mt-1 text-xs text-[#4a5b52]">{item.detail}</p>
                   </li>
                 ))}
               </ol>
@@ -264,20 +267,20 @@ export function EncryptedOutboxWorkspace({
       {wipeFeedback && (
         <div
           role="status"
-          className="rounded-md border border-[#6EE7B7] bg-[#ECFDF5] px-4 py-3 text-sm font-medium text-[#0F6E4B]"
+          className="border-2 border-[#116a43] bg-[#e7f4ec] px-4 py-3 text-sm font-bold text-[#116a43]"
         >
           {wipeFeedback}
         </div>
       )}
 
-      <div className="divide-y divide-[#DCE3EE] overflow-hidden rounded-lg border border-[#DCE3EE] bg-white shadow-2xs">
+      <div className="space-y-4">
         {outboxRecords.length === 0 ? (
-          <div className="p-10 text-center text-sm text-[#526077]">
+          <div className="artifact-sheet-flat ruled-paper p-10 text-center text-sm text-[#4a5b52]">
             No saved field reports on this device yet. Record an observation in{" "}
             <button
               type="button"
               onClick={onGoToCapture}
-              className="font-semibold text-[#1E40AF] underline underline-offset-2"
+              className="font-bold text-[#116a43] underline underline-offset-4"
             >
               Field Capture
             </button>{" "}
@@ -287,39 +290,39 @@ export function EncryptedOutboxWorkspace({
           outboxRecords.map((rec) => {
             const statusLabel =
               rec.syncStatus === "SYNCED_SITUATION_ROOM"
-                ? "Sent to Situation Room"
+                ? "SENT TO SITUATION ROOM"
                 : rec.syncStatus === "SMS_HEARTBEAT_ANCHORED"
-                ? "SMS Backup Sent"
-                : "Saved Encrypted on Phone";
+                ? "SMS BACKUP SENT"
+                : "SAVED ON PHONE";
             const liveStatus = statusById[rec.id];
             return (
-              <div key={rec.id} className="space-y-3 p-5 text-xs">
+              <div key={rec.id} className="artifact-slip space-y-3 p-5 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-4 min-w-0 max-w-full">
                   <div className="min-w-0 max-w-full space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2.5">
                       <span
                         translate="no"
-                        className="tabular-mono text-sm font-semibold text-[#0F172A] break-all"
+                        className="tabular-mono text-sm font-bold text-[#16241d] break-all"
                       >
                         {rec.id}
                       </span>
                       <span
-                        className={`rounded border px-2 py-0.5 text-xs font-semibold ${
+                        className={`rubber-stamp text-[10px] ${
                           rec.syncStatus === "SYNCED_SITUATION_ROOM"
-                            ? "border-[#6EE7B7] bg-[#ECFDF5] text-[#0F6E4B]"
-                            : "border-[#FCD34D] bg-[#FFFBEB] text-[#9A4B06]"
+                            ? "rubber-stamp-verified"
+                            : "rubber-stamp-amber"
                         }`}
                       >
                         {statusLabel}
                       </span>
                     </div>
-                    <details className="text-xs text-[#526077]">
-                      <summary className="cursor-pointer font-medium text-[#334155] hover:text-[#1E40AF]">
+                    <details className="text-xs text-[#4a5b52]">
+                      <summary className="cursor-pointer font-bold text-[#16241d] hover:text-[#116a43]">
                         Technical Encryption Details (AES-GCM-256)
                       </summary>
                       <div
                         translate="no"
-                        className="tabular-mono mt-1 break-all text-xs text-[#526077]"
+                        className="tabular-mono mt-1 break-all text-xs text-[#4a5b52]"
                       >
                         IV: {rec.ivHex} | Ciphertext:{" "}
                         {rec.ciphertextHex.slice(0, 28)}… (
@@ -334,7 +337,7 @@ export function EncryptedOutboxWorkspace({
                       type="button"
                       onClick={() => checkReportStatus(rec.id, false)}
                       disabled={loadingStatusId === rec.id}
-                      className="flex min-h-11 min-w-[44px] items-center gap-1.5 rounded-md border border-[#0F6E4B] bg-[#ECFDF5] px-3 py-2 text-xs font-semibold text-[#0F6E4B] hover:bg-[#D1FAE5]"
+                      className="flex min-h-11 min-w-[44px] items-center gap-1.5 border-2 border-[#116a43] bg-[#e7f4ec] px-3 py-2 text-xs font-bold text-[#116a43] hover:bg-[#116a43] hover:text-white"
                     >
                       <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>
@@ -351,12 +354,12 @@ export function EncryptedOutboxWorkspace({
                         setCopiedSmsId(rec.id);
                         setTimeout(() => setCopiedSmsId(null), 2000);
                       }}
-                      className="flex min-h-11 min-w-[44px] items-center gap-1.5 rounded-md border border-[#8A99AD] bg-white px-3 py-2 text-xs font-semibold text-[#0F172A] hover:bg-[#EDF1F7]"
+                      className="btn-tactile-paper flex min-h-11 min-w-[44px] items-center gap-1.5 px-3 py-2 text-xs"
                     >
                       {copiedSmsId === rec.id ? (
                         <>
                           <Check
-                            className="h-3.5 w-3.5 text-[#0F6E4B]"
+                            className="h-3.5 w-3.5 text-[#116a43]"
                             aria-hidden="true"
                           />
                           <span>Copied SMS</span>
@@ -371,7 +374,7 @@ export function EncryptedOutboxWorkspace({
 
                     <a
                       href={`sms:?body=${encodeURIComponent(rec.smsPayload160)}`}
-                      className="flex min-h-11 min-w-[44px] items-center gap-1.5 rounded-md border border-[#1E40AF] bg-[#EFF6FF] px-3 py-2 text-xs font-semibold text-[#1E40AF] hover:bg-[#DBEAFE]"
+                      className="btn-tactile-primary flex min-h-11 min-w-[44px] items-center gap-1.5 px-3 py-2 text-xs"
                     >
                       <Upload className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Send via SMS</span>
@@ -381,7 +384,7 @@ export function EncryptedOutboxWorkspace({
                       type="button"
                       aria-label={`Delete report ${rec.id} from local outbox`}
                       onClick={() => onDeleteRecord(rec.id)}
-                      className="flex min-h-11 min-w-[44px] items-center gap-1.5 rounded-md border border-[#FCA5A5] bg-white px-3 py-2 text-xs font-semibold text-[#B91C1C] hover:bg-[#FEF2F2]"
+                      className="flex min-h-11 min-w-[44px] items-center gap-1.5 border-2 border-[#b82522] bg-[#fbf9f3] px-3 py-2 text-xs font-bold text-[#b82522] hover:bg-[#fdeceb]"
                     >
                       <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Delete</span>
@@ -390,36 +393,36 @@ export function EncryptedOutboxWorkspace({
                 </div>
 
                 {liveStatus && (
-                  <div className="rounded-md border border-[#DCE3EE] bg-[#F5F7FA] p-3">
-                    <div className="font-semibold text-[#0F172A]">
+                  <div className="border-2 border-[#16241d] bg-[#f3eee2] p-3.5">
+                    <div className="font-bold text-[#16241d]">
                       Situation Room Status: {liveStatus.stageLabel}
                     </div>
                     {liveStatus.timeline && (
-                      <ol className="mt-2 grid gap-2 sm:grid-cols-4">
+                      <ol className="mt-2.5 grid gap-2 sm:grid-cols-4">
                         {liveStatus.timeline.map((item) => (
                           <li
                             key={item.step}
-                            className={`rounded border p-2 ${
+                            className={`border-2 p-2.5 ${
                               item.completed
-                                ? "border-[#6EE7B7] bg-white text-[#0F172A]"
-                                : "border-[#DCE3EE] bg-[#F8FAFC] text-[#526077]"
+                                ? "border-[#116a43] bg-[#fbf9f3] text-[#16241d]"
+                                : "border-[#16241d]/25 bg-[#f3eee2] text-[#4a5b52]"
                             }`}
                           >
-                            <div className="flex items-center gap-1 font-semibold">
+                            <div className="flex items-center gap-1 font-bold">
                               {item.completed ? (
                                 <CheckCircle2
-                                  className="h-3.5 w-3.5 text-[#0F6E4B]"
+                                  className="h-3.5 w-3.5 text-[#116a43]"
                                   aria-hidden="true"
                                 />
                               ) : (
                                 <Clock
-                                  className="h-3.5 w-3.5 text-[#9A4B06]"
+                                  className="h-3.5 w-3.5 text-[#965307]"
                                   aria-hidden="true"
                                 />
                               )}
                               <span>{item.step}</span>
                             </div>
-                            <div className="mt-0.5 text-xs text-[#526077]">
+                            <div className="mt-0.5 text-xs text-[#4a5b52]">
                               {item.detail}
                             </div>
                           </li>

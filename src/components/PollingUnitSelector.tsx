@@ -127,16 +127,16 @@ export function PollingUnitSelector({
     <div className="space-y-2.5">
       {/* One-tap GPS Nearest Polling Unit Auto-Detect */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs font-semibold text-[#0F172A]">
+        <span className="text-xs font-bold text-[#16241d]">
           Polling Unit Directory (36 States + FCT)
         </span>
         <button
           type="button"
           onClick={handleDetectNearest}
           disabled={isDetecting}
-          className="flex min-h-11 items-center gap-1.5 rounded-md border border-[#1E40AF] bg-[#EFF6FF] px-3 py-1.5 text-xs font-semibold text-[#1E40AF] transition-colors hover:bg-[#DBEAFE] disabled:opacity-60"
+          className="btn-tactile-paper flex min-h-10 items-center gap-1.5 px-3 py-1.5 text-xs disabled:opacity-60"
         >
-          <LocateFixed className="h-3.5 w-3.5" aria-hidden="true" />
+          <LocateFixed className="h-3.5 w-3.5 text-[#116a43]" aria-hidden="true" />
           <span>
             {isDetecting ? "Detecting Nearest PU…" : "Detect Nearest PU (GPS)"}
           </span>
@@ -144,15 +144,15 @@ export function PollingUnitSelector({
       </div>
 
       {detectError && (
-        <p className="rounded-md border border-[#FCD34D] bg-[#FFFBEB] px-3 py-2 text-[11px] text-[#9A4B06]">
+        <p className="border-2 border-[#965307] bg-[#fdf4db] px-3 py-2 text-xs font-medium text-[#965307]">
           {detectError}
         </p>
       )}
 
       {/* Top 3 Nearest Matches from GPS */}
       {nearestMatches.length > 0 && (
-        <div className="rounded-md border border-[#DCE3EE] bg-[#F5F7FA] p-2.5">
-          <div className="mb-1.5 text-[11px] font-semibold text-[#334155]">
+        <div className="border-2 border-[#16241d] bg-[#f3eee2] p-2.5">
+          <div className="mb-1.5 text-[11px] font-bold text-[#16241d]">
             Nearest Registered Polling Units to Your GPS
           </div>
           <div className="space-y-1.5">
@@ -167,23 +167,23 @@ export function PollingUnitSelector({
                     setSelectedLga(m.pollingUnit.lga);
                     onSelectPu(m.pollingUnit);
                   }}
-                  className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-md border px-3 py-2 text-left text-xs transition-colors ${
+                  className={`flex min-h-11 w-full items-center justify-between gap-2 border-2 px-3 py-2 text-left text-xs transition-colors ${
                     active
-                      ? "border-[#1E40AF] bg-[#EFF6FF] text-[#1E40AF]"
-                      : "border-[#DCE3EE] bg-white text-[#0F172A] hover:bg-[#EDF1F7]"
+                      ? "border-[#16241d] bg-[#f1cf4a] font-bold text-[#16241d]"
+                      : "border-[#16241d]/30 bg-white text-[#16241d] hover:border-[#16241d]"
                   }`}
                 >
                   <span className="min-w-0 truncate">
-                    <span className="tabular-mono font-semibold">
+                    <span className="tabular-mono font-bold">
                       {m.pollingUnit.code}
                     </span>{" "}
                     — {m.pollingUnit.name} ({m.pollingUnit.state})
                   </span>
                   <span
-                    className={`tabular-mono shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                    className={`tabular-mono shrink-0 border px-1.5 py-0.5 text-[10px] font-bold ${
                       m.isInside
-                        ? "bg-[#ECFDF5] text-[#0F6E4B]"
-                        : "bg-[#EDF1F7] text-[#526077]"
+                        ? "border-[#116a43] bg-[#e7f4ec] text-[#116a43]"
+                        : "border-[#16241d]/25 bg-[#f3eee2] text-[#4a5b52]"
                     }`}
                   >
                     {m.isInside ? "Inside 150m" : formatDistance(m.distanceMeters)}
@@ -200,7 +200,7 @@ export function PollingUnitSelector({
         <div>
           <label
             htmlFor={`${idPrefix}-state-select`}
-            className="mb-1 block text-xs font-semibold text-[#526077]"
+            className="mb-1 block text-xs font-bold text-[#4a5b52]"
           >
             State (36 States + FCT)
           </label>
@@ -208,7 +208,7 @@ export function PollingUnitSelector({
             id={`${idPrefix}-state-select`}
             value={selectedState}
             onChange={(e) => handleStateChange(e.target.value)}
-            className="min-h-11 w-full rounded-md border border-[#8A99AD] bg-white px-3 py-2 text-xs font-medium text-[#0F172A]"
+            className="min-h-11 w-full border-2 border-[#16241d] bg-white px-3 py-2 text-xs font-semibold text-[#16241d]"
           >
             <option value="ALL">All States (Nationwide)</option>
             {NIGERIAN_STATES.map((st) => (
@@ -222,7 +222,7 @@ export function PollingUnitSelector({
         <div>
           <label
             htmlFor={`${idPrefix}-lga-select`}
-            className="mb-1 block text-[11px] font-semibold text-[#526077]"
+            className="mb-1 block text-xs font-bold text-[#4a5b52]"
           >
             Local Government Area (LGA)
           </label>
@@ -231,7 +231,7 @@ export function PollingUnitSelector({
             value={selectedLga}
             onChange={(e) => handleLgaChange(e.target.value)}
             disabled={selectedState === "ALL"}
-            className="min-h-11 w-full rounded-md border border-[#8A99AD] bg-white px-3 py-2 text-xs font-medium text-[#0F172A] disabled:bg-[#F5F7FA] disabled:text-[#526077]"
+            className="min-h-11 w-full border-2 border-[#16241d] bg-white px-3 py-2 text-xs font-semibold text-[#16241d] disabled:bg-[#f3eee2] disabled:text-[#4a5b52]"
           >
             <option value="ALL">
               {selectedState === "ALL"
@@ -250,7 +250,7 @@ export function PollingUnitSelector({
       {/* Optional Quick Search */}
       <div className="relative">
         <Search
-          className="pointer-events-none absolute top-3.5 left-3 h-3.5 w-3.5 text-[#526077]"
+          className="pointer-events-none absolute top-3.5 left-3 h-3.5 w-3.5 text-[#4a5b52]"
           aria-hidden="true"
         />
         <label htmlFor={`${idPrefix}-search`} className="sr-only">
@@ -262,7 +262,7 @@ export function PollingUnitSelector({
           value={searchText}
           onChange={(e) => setSearchText(e.target.value)}
           placeholder="Search polling unit code, school, or ward…"
-          className="min-h-11 w-full rounded-md border border-[#8A99AD] bg-white py-2 pr-3 pl-8 text-xs text-[#0F172A] placeholder-[#526077]"
+          className="min-h-11 w-full border-2 border-[#16241d] bg-white py-2 pr-3 pl-8 text-xs text-[#16241d] placeholder-[#4a5b52]"
         />
       </div>
 
@@ -270,7 +270,7 @@ export function PollingUnitSelector({
       <div>
         <label
           htmlFor={`${idPrefix}-registry-select`}
-          className="mb-1 flex items-center justify-between text-[11px] font-semibold text-[#526077]"
+          className="mb-1 flex items-center justify-between text-xs font-bold text-[#4a5b52]"
         >
           <span>Polling Unit</span>
           <span className="tabular-mono">
@@ -289,7 +289,7 @@ export function PollingUnitSelector({
             const found = matchingUnits.find((p) => p.id === e.target.value);
             if (found) onSelectPu(found);
           }}
-          className="min-h-11 w-full rounded-md border border-[#8A99AD] bg-white px-3 py-2 text-xs font-medium text-[#0F172A]"
+          className="min-h-11 w-full border-2 border-[#16241d] bg-white px-3 py-2 text-xs font-semibold text-[#16241d]"
         >
           {matchingUnits.length === 0 ? (
             <option value={selectedPu.id}>
@@ -306,10 +306,10 @@ export function PollingUnitSelector({
       </div>
 
       {/* Active Selection Summary */}
-      <div className="flex items-center gap-2 rounded-md border border-[#DCE3EE] bg-[#F5F7FA] px-3 py-2 text-[11px] text-[#334155]">
-        <MapPin className="h-3.5 w-3.5 shrink-0 text-[#1E40AF]" aria-hidden="true" />
+      <div className="flex items-center gap-2 border-2 border-[#16241d]/30 bg-[#f3eee2] px-3 py-2 text-xs text-[#4a5b52]">
+        <MapPin className="h-3.5 w-3.5 shrink-0 text-[#116a43]" aria-hidden="true" />
         <span className="truncate">
-          <strong className="text-[#0F172A]">{selectedPu.name}</strong> •{" "}
+          <strong className="text-[#16241d]">{selectedPu.name}</strong> •{" "}
           {selectedPu.ward}, {selectedPu.lga}, {selectedPu.state}
         </span>
       </div>

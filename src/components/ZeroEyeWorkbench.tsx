@@ -414,43 +414,46 @@ export function ZeroEyeWorkbench({
         ] as const);
 
   return (
-    <div className="flex min-h-dvh flex-col bg-[#F5F7FA] text-[#0F172A]">
-      <header className="sticky top-0 z-30 border-b border-[#DCE3EE] bg-white/95 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2.5 px-3 py-2.5 sm:px-6">
+    <div className="flex min-h-dvh flex-col text-[#16241d]">
+      <header className="sticky top-0 z-30 border-b-2 border-[#16241d] bg-[#fbf9f3]">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-3 py-2.5 sm:px-6">
           <div className="flex w-full flex-wrap items-center justify-between gap-2.5 sm:w-auto">
             <Link href="/" className="flex items-center gap-2.5">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-[#11151C] text-white shadow-xs">
-                <Shield className="h-5 w-5 text-[#60A5FA]" aria-hidden="true" />
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center border-2 border-[#16241d] bg-[#16241d] text-[#f1cf4a] shadow-[3px_3px_0_#116a43]">
+                <Shield className="h-5 w-5" aria-hidden="true" />
               </div>
               <div className="leading-tight">
                 <span
                   translate="no"
-                  className="font-editorial text-lg font-semibold tracking-tight text-[#0F172A]"
+                  className="font-editorial text-xl font-bold tracking-tight text-[#16241d]"
                 >
                   ZeroEye
                 </span>
-                <span className="ml-2 hidden rounded border border-[#DCE3EE] bg-[#F5F7FA] px-2 py-0.5 text-[11px] font-medium text-[#334155] xl:inline-block">
-                  Verifiable Civic Witness Ledger
+                <span className="tabular-mono ml-2 hidden border border-[#16241d]/30 bg-[#f3eee2] px-2 py-0.5 text-[11px] font-semibold text-[#4a5b52] xl:inline-block">
+                  WITNESS LEDGER
                 </span>
               </div>
             </Link>
 
             <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
               {authSession ? (
-                <div className="flex min-w-0 max-w-full items-center gap-2 rounded-md border border-[#DCE3EE] bg-[#F5F7FA] px-2.5 py-1">
+                <div className="flex min-w-0 max-w-full items-center gap-2 border-2 border-[#16241d] bg-[#f3eee2] px-2.5 py-1">
                   <div className="flex min-w-0 items-center gap-1.5 text-xs">
-                    <User className="h-3.5 w-3.5 shrink-0 text-[#1E40AF]" aria-hidden="true" />
-                    <span className="max-w-[140px] truncate font-semibold text-[#0F172A]">
+                    <User
+                      className="h-3.5 w-3.5 shrink-0 text-[#116a43]"
+                      aria-hidden="true"
+                    />
+                    <span className="max-w-[140px] truncate font-bold text-[#16241d]">
                       {authSession.name}
                     </span>
-                    <span className="hidden rounded bg-[#1E40AF] px-1.5 py-0.5 text-[10px] font-bold text-white sm:inline">
+                    <span className="tabular-mono hidden bg-[#16241d] px-1.5 py-0.5 text-[10px] font-bold text-[#f1cf4a] sm:inline">
                       {authSession.role}
                     </span>
                   </div>
                   <button
                     type="button"
                     onClick={handleSignOut}
-                    className="min-h-11 rounded-md border border-[#8A99AD] bg-white px-2.5 py-1 text-xs font-semibold text-[#0F172A] hover:bg-[#EDF1F7]"
+                    className="btn-tactile-paper min-h-9 px-2.5 py-1 text-xs"
                   >
                     Sign Out
                   </button>
@@ -459,29 +462,31 @@ export function ZeroEyeWorkbench({
                 <button
                   type="button"
                   onClick={() => setIsOnboardingOpen(true)}
-                  className="flex min-h-11 items-center gap-1.5 rounded-md bg-[#1E40AF] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#1E3A8A]"
+                  className="btn-tactile-primary flex min-h-11 items-center gap-1.5 px-3.5 py-2 text-xs"
                 >
                   <User className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Enroll / Sign In</span>
                 </button>
               ) : null}
 
-              <div className="status-badge hidden min-h-11 items-center gap-2 rounded-md border border-[#DCE3EE] bg-[#F5F7FA] px-3 py-1.5 text-xs font-medium whitespace-nowrap text-[#334155] sm:flex">
+              <div className="hidden min-h-11 items-center gap-2 border-2 border-[#16241d]/30 bg-[#f3eee2] px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-[#16241d] sm:flex">
                 <span
                   className={`h-2.5 w-2.5 rounded-full ${
-                    isOnline ? "bg-[#0F6E4B]" : "bg-[#9A4B06]"
+                    isOnline ? "bg-[#116a43]" : "bg-[#965307]"
                   }`}
                   aria-hidden="true"
                 />
-                <span>{isOnline ? "Online" : "Offline Mode"}</span>
+                <span className="tabular-mono">
+                  {isOnline ? "ONLINE" : "OFFLINE MODE"}
+                </span>
               </div>
 
               <button
                 type="button"
                 onClick={() => setIsLimitationsOpen(true)}
-                className="flex min-h-11 min-w-[44px] items-center gap-1.5 rounded-md border border-[#8A99AD] bg-white px-3 py-2 text-xs font-semibold whitespace-nowrap text-[#0F172A] hover:bg-[#EDF1F7]"
+                className="btn-tactile-paper flex min-h-11 min-w-[44px] items-center gap-1.5 px-3 py-2 text-xs whitespace-nowrap"
               >
-                <Info className="h-4 w-4 text-[#1E40AF]" aria-hidden="true" />
+                <Info className="h-4 w-4 text-[#116a43]" aria-hidden="true" />
                 <span className="hidden sm:inline">System Boundaries</span>
               </button>
             </div>
@@ -489,7 +494,7 @@ export function ZeroEyeWorkbench({
 
           <nav
             aria-label="Primary Workspaces"
-            className="scrollbar-none flex w-full items-center gap-1.5 overflow-x-auto rounded-lg border border-[#DCE3EE] bg-[#F5F7FA] p-1 sm:w-auto"
+            className="scrollbar-none flex w-full items-center gap-1.5 overflow-x-auto border-2 border-[#16241d] bg-[#f3eee2] p-1 sm:w-auto"
           >
             {navItems.map((item) => {
               const Icon = item.icon;
@@ -500,20 +505,20 @@ export function ZeroEyeWorkbench({
                   type="button"
                   aria-current={active ? "page" : undefined}
                   onClick={() => switchWorkspace(item.id)}
-                  className={`flex min-h-11 min-w-[44px] shrink-0 items-center gap-1.5 rounded-md px-3 py-2 text-xs font-semibold whitespace-nowrap transition-all ${
+                  className={`flex min-h-10 min-w-[44px] shrink-0 items-center gap-1.5 px-3.5 py-2 text-xs font-bold whitespace-nowrap transition-colors ${
                     active
-                      ? "bg-[#1E40AF] text-white shadow-xs"
-                      : "text-[#334155] hover:bg-white hover:text-[#0F172A]"
+                      ? "border-2 border-[#16241d] bg-[#f1cf4a] text-[#16241d] shadow-[2px_2px_0_#16241d]"
+                      : "border-2 border-transparent text-[#4a5b52] hover:bg-[#fbf9f3] hover:text-[#16241d]"
                   }`}
                 >
                   <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>{item.label}</span>
                   {"count" in item && item.count !== undefined && (
                     <span
-                      className={`tabular-mono rounded px-1.5 py-0.5 text-[11px] ${
+                      className={`tabular-mono px-1.5 py-0.5 text-[11px] font-bold ${
                         active
-                          ? "bg-white/20 text-white"
-                          : "bg-[#DCE3EE]/70 text-[#0F172A]"
+                          ? "bg-[#16241d] text-[#fbf9f3]"
+                          : "border border-[#16241d]/25 bg-[#fbf9f3] text-[#16241d]"
                       }`}
                     >
                       {numberFormatter.format(item.count)}
@@ -528,7 +533,7 @@ export function ZeroEyeWorkbench({
 
       <main
         id="main-workspace"
-        className="mx-auto w-full max-w-7xl flex-1 px-4 py-4 sm:px-6"
+        className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 sm:px-6"
       >
         {activeTab === "capture" && (
           <FieldCaptureWorkspace

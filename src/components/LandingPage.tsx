@@ -6,107 +6,176 @@ import { LimitationsModal } from "./LimitationsModal";
 import {
   ArrowRight,
   Camera,
-  CheckCircle2,
-  EyeOff,
   FileCheck2,
-  Globe,
   Info,
-  Lock,
-  MapPin,
+  Plus,
   Radio,
   Shield,
-  ShieldCheck,
   Users,
 } from "lucide-react";
+
+const WORKFLOW_STEPS = [
+  {
+    num: "01",
+    title: "Snap & blur on-device",
+    body: "Capture a still photo, let the offline face detector blur bystanders automatically, and dictate notes in English, Pidgin, Hausa, Yoruba, or Igbo.",
+  },
+  {
+    num: "02",
+    title: "Seal without GPS export",
+    body: "Your phone proves you stood inside the polling-unit perimeter without ever leaving exact coordinates in the file, then locks the record with an 8-leaf SHA-256 seal.",
+  },
+  {
+    num: "03",
+    title: "Anchor via 160-char SMS",
+    body: "When mobile broadband fails—common across 41.8% of polling units—send one compact SMS fingerprint so full media can sync later without losing timing proof.",
+  },
+  {
+    num: "04",
+    title: "2-of-2 supervisor sign-off",
+    body: "Two accredited Situation Room supervisors review the severity-ranked queue and counter-sign before anything is published, pushing a receipt status back to your phone.",
+  },
+] as const;
+
+const SAFEGUARD_ITEMS = [
+  {
+    title: "Anonymous by default — zero voter card or phone number collected",
+    detail:
+      "Observers enroll with a device-generated cryptographic keypair. No NIN, PVC VIN, or phone number is ever requested or hashed.",
+  },
+  {
+    title: "On-device face redaction & voice triage across 5 Nigerian languages",
+    detail:
+      "UltraFace ONNX auto-blurs bystander faces locally, while our 86 KB Track 5 triage model scores severity offline in English, Pidgin, Hausa, Yoruba, and Igbo.",
+  },
+  {
+    title: "Honest confidence gating & explicit Demo Mode labeling",
+    detail:
+      "Low-confidence reports are automatically routed to mandatory human review, and simulated Demo GPS tests are stamped DEMO GPS—never cryptographically verified.",
+  },
+  {
+    title: "Strictly decision-support under the Electoral Act 2022",
+    detail:
+      "Classifies observable procedural events (Form EC8A posting, BVAS delays, logistics, accessibility) with zero live electoral server touchpoints and zero outcome declarations.",
+  },
+] as const;
+
+const FAQ_ITEMS = [
+  {
+    q: "Does ZeroEye track or store an observer's GPS coordinates?",
+    a: "No. Your phone reads GPS locally to prove presence inside the selected polling-unit boundary via a browser Groth16 proof, then discards raw latitude and longitude before sealing or syncing.",
+  },
+  {
+    q: "What happens if there is no mobile internet at the polling unit?",
+    a: "Reports save immediately to an AES-GCM encrypted local outbox on the handset. One tap composes a 160-character GSM SMS anchor that locks the timestamp and cryptographic fingerprint until broadband returns.",
+  },
+  {
+    q: "Can a single supervisor publish or alter an observation?",
+    a: "No. Every dossier requires two distinct accredited CSO supervisors to sign with independent credentials, and changing even a single byte invalidates the 8-leaf SHA-256 Merkle root in the public verifier.",
+  },
+  {
+    q: "How does an observer know whether their report was received or acted on?",
+    a: "Each saved receipt polls the Situation Room status endpoint using only its anonymous dossier ID, displaying live handling stages: Received, Under Review, Verified & Published, or Escalated.",
+  },
+] as const;
 
 export function LandingPage() {
   const [isLimitationsOpen, setIsLimitationsOpen] = useState(false);
 
   return (
-    <div className="flex min-h-dvh flex-col bg-[#F5F7FA] text-[#0F172A]">
-      {/* Masthead */}
-      <header className="sticky top-0 z-30 border-b border-[#DCE3EE] bg-white/95 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <Link href="/" className="flex items-center gap-2.5">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-[#11151C] text-white shadow-xs">
-              <Shield className="h-5 w-5 text-[#60A5FA]" aria-hidden="true" />
+    <div className="flex min-h-dvh flex-col text-[#16241d]">
+      {/* Archival Masthead */}
+      <header className="sticky top-0 z-30 border-b-2 border-[#16241d] bg-[#fbf9f3]">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <Link href="/" className="flex items-center gap-3">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center border-2 border-[#16241d] bg-[#16241d] text-[#f1cf4a] shadow-[3px_3px_0_#116a43]">
+              <Shield className="h-5 w-5" aria-hidden="true" />
             </div>
             <div className="leading-tight">
               <span
                 translate="no"
-                className="font-editorial block text-lg font-semibold tracking-tight text-[#0F172A]"
+                className="font-editorial block text-xl font-bold tracking-tight text-[#16241d]"
               >
                 ZeroEye
               </span>
-              <span className="block text-[11px] font-medium text-[#526077]">
-                Verifiable Civic Witness Ledger
+              <span className="tabular-mono block text-[11px] font-medium text-[#4a5b52]">
+                POLLING-UNIT WITNESS LEDGER
               </span>
             </div>
           </Link>
 
           <nav
             aria-label="Landing page sections"
-            className="hidden items-center gap-6 text-xs font-semibold text-[#334155] md:flex"
+            className="hidden items-center gap-6 text-sm font-semibold text-[#16241d] md:flex"
           >
-            <a href="#how-it-works" className="py-2 hover:text-[#1E40AF]">
+            <a
+              href="#how-it-works"
+              className="py-2 underline-offset-4 hover:text-[#116a43] hover:underline"
+            >
               How it works
             </a>
-            <a href="#safeguards" className="py-2 hover:text-[#1E40AF]">
-              Field safeguards
+            <a
+              href="#safeguards"
+              className="py-2 underline-offset-4 hover:text-[#116a43] hover:underline"
+            >
+              Safeguards
             </a>
-            <a href="#portals" className="py-2 hover:text-[#1E40AF]">
-              Role portals
+            <a
+              href="#portals"
+              className="py-2 underline-offset-4 hover:text-[#116a43] hover:underline"
+            >
+              Workspaces
+            </a>
+            <a
+              href="#faq"
+              className="py-2 underline-offset-4 hover:text-[#116a43] hover:underline"
+            >
+              FAQ
             </a>
           </nav>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             <button
               type="button"
               onClick={() => setIsLimitationsOpen(true)}
-              className="flex min-h-11 items-center gap-1.5 rounded-md border border-[#8A99AD] bg-white px-3 py-2 text-xs font-semibold text-[#0F172A] transition-colors hover:bg-[#EDF1F7]"
+              className="btn-tactile-paper flex min-h-11 items-center gap-1.5 px-3 py-2 text-xs sm:text-sm"
             >
-              <Info className="h-4 w-4 text-[#1E40AF]" aria-hidden="true" />
-              <span className="hidden sm:inline">System Boundaries</span>
+              <Info className="h-4 w-4 text-[#116a43]" aria-hidden="true" />
+              <span className="hidden sm:inline">Boundaries</span>
             </button>
             <Link
               href="/workbench?view=capture&onboard=1"
-              className="flex min-h-11 items-center gap-1.5 rounded-md bg-[#1E40AF] px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#1E3A8A]"
+              className="btn-tactile-primary flex min-h-11 items-center gap-1.5 px-4 py-2 text-xs sm:text-sm"
             >
               <Camera className="h-4 w-4" aria-hidden="true" />
-              <span>Launch Workbench</span>
+              <span>Start Observing</span>
             </Link>
           </div>
         </div>
       </header>
 
       <main id="main-workspace" className="flex-1">
-        {/* Hero Section: Swiss Archival Ledger + Single Bold Optical Rangefinder */}
-        <section className="border-b border-[#DCE3EE] bg-white">
-          <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:px-6 lg:grid-cols-12 lg:items-center lg:py-16">
-            {/* Left 7 Columns: Editorial Thesis */}
-            <div className="space-y-5 lg:col-span-7">
-              <div className="inline-flex flex-wrap items-center gap-2 rounded-md border border-[#DCE3EE] bg-[#F5F7FA] px-3 py-1.5 text-xs font-medium text-[#334155]">
-                <span className="h-2 w-2 rounded-full bg-[#0F6E4B]" aria-hidden="true" />
-                <span>Offline-first PWA for accredited election observers</span>
-              </div>
-
-              <h1 className="font-editorial text-3xl leading-tight font-semibold tracking-tight text-[#0F172A] sm:text-4xl lg:text-[2.75rem]">
-                Tamper-evident election observation that protects observers and
-                works without internet.
+        {/* Hero: Asymmetric Editorial Copy + Tilted Perforated Witness Dispatch Slip */}
+        <section className="border-b-2 border-[#16241d]">
+          <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:py-16">
+            {/* Left Column: Plain-English Thesis & Actions */}
+            <div className="space-y-6">
+              <h1 className="font-editorial max-w-[15ch] text-4xl leading-[1.04] font-bold text-[#16241d] sm:text-5xl lg:text-[3.5rem]">
+                Tamper-evident election reports that work without internet.
               </h1>
 
-              <p className="max-w-2xl text-sm leading-relaxed text-[#334155] sm:text-base">
-                ZeroEye lets field observers capture polling-unit evidence,
-                redact bystander faces and voter cards on-device, prove they
-                were inside the polling-unit perimeter without ever exporting
-                GPS coordinates, and anchor reports over 160-character SMS when
-                broadband fails.
+              <p className="max-w-xl text-base leading-relaxed text-[#4a5b52] sm:text-lg">
+                Built for field observers across Nigeria&apos;s 36 states and
+                FCT, where 41.8% of polling units face weak or zero mobile
+                broadband. Blur bystander faces offline, prove polling-unit
+                presence without exporting GPS, and anchor receipts over
+                160-character SMS.
               </p>
 
-              <div className="flex flex-wrap items-center gap-3 pt-1">
+              <div className="flex flex-wrap items-center gap-3.5 pt-1">
                 <Link
                   href="/workbench?view=capture&onboard=1"
-                  className="flex min-h-11 items-center gap-2 rounded-md bg-[#1E40AF] px-5 py-3 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#1E3A8A] sm:text-sm"
+                  className="btn-tactile-primary flex min-h-12 items-center gap-2 px-5 py-3 text-sm sm:text-base"
                 >
                   <Camera className="h-4 w-4" aria-hidden="true" />
                   <span>Start Field Observation</span>
@@ -115,381 +184,472 @@ export function LandingPage() {
 
                 <Link
                   href="/verifier"
-                  className="flex min-h-11 items-center gap-2 rounded-md border border-[#8A99AD] bg-white px-5 py-3 text-xs font-semibold text-[#0F172A] transition-colors hover:bg-[#EDF1F7] sm:text-sm"
+                  className="btn-tactile-paper flex min-h-12 items-center gap-2 px-5 py-3 text-sm sm:text-base"
                 >
-                  <FileCheck2 className="h-4 w-4 text-[#1E40AF]" aria-hidden="true" />
-                  <span>Verify a Dossier Manifest</span>
+                  <FileCheck2
+                    className="h-4 w-4 text-[#116a43]"
+                    aria-hidden="true"
+                  />
+                  <span>Verify a Dossier</span>
                 </Link>
               </div>
 
-              {/* Compact Trust Strip */}
-              <dl className="grid grid-cols-2 gap-4 border-t border-[#DCE3EE] pt-5 sm:grid-cols-3">
+              {/* Compact Tabular Field Spec Ledger */}
+              <dl className="grid grid-cols-2 gap-x-6 gap-y-4 border-t-2 border-dashed border-[#16241d]/30 pt-5 sm:grid-cols-3">
                 <div>
-                  <dt className="text-[11px] font-medium text-[#526077]">
-                    Location Privacy
+                  <dt className="tabular-mono text-xs font-medium text-[#4a5b52]">
+                    Identity collected
                   </dt>
-                  <dd className="mt-0.5 text-xs font-semibold text-[#0F172A]">
-                    Zero GPS coordinates exported
+                  <dd className="mt-0.5 text-sm font-bold text-[#16241d]">
+                    None (anonymous key)
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-[11px] font-medium text-[#526077]">
-                    Publication Gate
+                  <dt className="tabular-mono text-xs font-medium text-[#4a5b52]">
+                    Publication gate
                   </dt>
-                  <dd className="mt-0.5 text-xs font-semibold text-[#0F172A]">
-                    2-of-2 CSO supervisor signatures
+                  <dd className="mt-0.5 text-sm font-bold text-[#16241d]">
+                    2-of-2 CSO signatures
                   </dd>
                 </div>
                 <div className="col-span-2 sm:col-span-1">
-                  <dt className="text-[11px] font-medium text-[#526077]">
-                    Supported Languages
+                  <dt className="tabular-mono text-xs font-medium text-[#4a5b52]">
+                    Field languages
                   </dt>
-                  <dd className="mt-0.5 text-xs font-semibold text-[#0F172A]">
-                    EN, Pidgin, Hausa, Yoruba, Igbo
+                  <dd className="mt-0.5 text-sm font-bold text-[#16241d]">
+                    EN, Pidgin, HA, YO, IG
                   </dd>
                 </div>
               </dl>
             </div>
 
-            {/* Right 5 Columns: The Single Bold Dark Optical Rangefinder Housing */}
-            <div className="lg:col-span-5">
-              <div className="overflow-hidden rounded-lg border border-[#DCE3EE] bg-[#11151C] text-white shadow-lg">
-                <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
-                  <div className="flex items-center gap-2">
-                    <span
-                      className="h-2.5 w-2.5 rounded-full bg-[#34D399]"
-                      aria-hidden="true"
-                    />
-                    <span className="text-xs font-semibold text-white">
-                      Optical Rangefinder &amp; Cryptographic Seal
+            {/* Right Column: Centerpiece Perforated Witness Dispatch Slip */}
+            <div className="relative pt-4 pb-6 lg:pl-4">
+              <article
+                aria-label="Specimen polling unit witness dispatch slip"
+                className="artifact-slip relative overflow-visible p-5 sm:p-6 lg:rotate-[1.4deg]"
+              >
+                <span className="specimen-watermark" aria-hidden="true">
+                  SPECIMEN
+                </span>
+
+                {/* Slip Masthead */}
+                <div className="relative z-10 flex flex-wrap items-start justify-between gap-2 border-b-2 border-[#16241d] pb-3">
+                  <div>
+                    <p className="tabular-mono text-[11px] font-semibold tracking-wider text-[#4a5b52] uppercase">
+                      Form ZE-01 · Witness Dispatch
+                    </p>
+                    <p className="font-editorial text-lg font-bold text-[#16241d]">
+                      Civic Observation Receipt
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <span className="tabular-mono block text-[11px] text-[#4a5b52]">
+                      DISPATCH NO.
+                    </span>
+                    <span className="tabular-mono hero-serial-type text-sm font-bold text-[#16241d]">
+                      ZE-24-08-0041
                     </span>
                   </div>
-                  <span className="tabular-mono rounded bg-white/10 px-2 py-0.5 text-[11px] text-slate-300">
-                    Offline Ready
+                </div>
+
+                {/* Structured Archival Ledger Fields */}
+                <dl className="relative z-10 mt-4 divide-y divide-dashed divide-[#16241d]/25 text-xs sm:text-sm">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2 py-2">
+                    <dt className="tabular-mono text-xs text-[#4a5b52]">
+                      POLLING UNIT
+                    </dt>
+                    <dd className="font-semibold text-[#16241d]">
+                      PU 24-08-09-004 · Eti-Osa, Lagos
+                    </dd>
+                  </div>
+
+                  <div className="flex flex-wrap items-baseline justify-between gap-2 py-2">
+                    <dt className="tabular-mono text-xs text-[#4a5b52]">
+                      OBSERVATION
+                    </dt>
+                    <dd className="font-semibold text-[#16241d]">
+                      BVAS accreditation delay (38 min)
+                    </dd>
+                  </div>
+
+                  <div className="flex flex-wrap items-baseline justify-between gap-2 py-2">
+                    <dt className="tabular-mono text-xs text-[#4a5b52]">
+                      PRIVACY MASK
+                    </dt>
+                    <dd className="tabular-mono font-semibold text-[#116a43]">
+                      3 faces auto-blurred on-device
+                    </dd>
+                  </div>
+
+                  <div className="flex flex-wrap items-baseline justify-between gap-2 py-2">
+                    <dt className="tabular-mono text-xs text-[#4a5b52]">
+                      GPS EXPORTED
+                    </dt>
+                    <dd className="tabular-mono font-semibold text-[#16241d]">
+                      NONE · Groth16 150m perimeter OK
+                    </dd>
+                  </div>
+
+                  <div className="flex flex-wrap items-baseline justify-between gap-2 py-2">
+                    <dt className="tabular-mono text-xs text-[#4a5b52]">
+                      8-LEAF MERKLE
+                    </dt>
+                    <dd className="tabular-mono text-xs font-semibold text-[#16241d]">
+                      0x9f4a…c218 · ECDSA P-256
+                    </dd>
+                  </div>
+                </dl>
+
+                {/* Handwritten Dual-Supervisor Signatures + Weathered Stamp */}
+                <div className="relative z-10 mt-4 flex flex-wrap items-end justify-between gap-4 border-t-2 border-[#16241d] pt-3.5">
+                  <div className="min-w-[160px]">
+                    <span className="tabular-mono block text-[11px] text-[#4a5b52]">
+                      CO-SIGNED (2 OF 2 CSO)
+                    </span>
+                    <p className="font-hand hero-sig-draw text-2xl leading-none font-bold text-[#16241d]">
+                      A. Bello / C. Okafor
+                    </p>
+                  </div>
+
+                  <div
+                    className="rubber-stamp rubber-stamp-verified hero-stamp-thump text-xs sm:text-sm"
+                    aria-label="Verified 2 of 2 stamp"
+                  >
+                    VERIFIED · 2/2
+                  </div>
+                </div>
+
+                {/* SMS Anchor Strip */}
+                <div className="relative z-10 mt-4 flex items-center justify-between gap-2 bg-[#16241d] px-3 py-2 text-[#fbf9f3]">
+                  <span className="tabular-mono flex items-center gap-1.5 text-[11px]">
+                    <Radio
+                      className="h-3.5 w-3.5 text-[#f1cf4a]"
+                      aria-hidden="true"
+                    />
+                    <span>ZE:v1:240809004:9F4AC218:BVAS</span>
+                  </span>
+                  <span className="tabular-mono text-[11px] font-semibold text-[#f1cf4a]">
+                    160-CHAR SMS
                   </span>
                 </div>
 
-                <div className="space-y-3 p-5">
-                  <div className="rounded-md border border-white/10 bg-[#151A24] p-3.5">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="flex items-center gap-2 font-semibold text-white">
-                        <EyeOff
-                          className="h-4 w-4 text-[#38BDF8]"
-                          aria-hidden="true"
-                        />
-                        1. On-Device PII Redaction
-                      </span>
-                      <span className="tabular-mono text-[11px] text-[#34D399]">
-                        Frozen Frame
-                      </span>
-                    </div>
-                    <p className="mt-1 text-[11px] leading-relaxed text-slate-300">
-                      Snap photo, freeze the frame, and drag pixelation masks
-                      over bystander faces or voter cards before export.
-                    </p>
-                  </div>
-
-                  <div className="rounded-md border border-white/10 bg-[#151A24] p-3.5">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="flex items-center gap-2 font-semibold text-white">
-                        <MapPin
-                          className="h-4 w-4 text-[#60A5FA]"
-                          aria-hidden="true"
-                        />
-                        2. Zero-Knowledge Perimeter Proof
-                      </span>
-                      <span className="tabular-mono text-[11px] text-[#34D399]">
-                        150m Bounds
-                      </span>
-                    </div>
-                    <p className="mt-1 text-[11px] leading-relaxed text-slate-300">
-                      Browser-side Groth16 circuit proves presence inside the
-                      designated polling unit with Sybil-resistant nullifiers.
-                    </p>
-                  </div>
-
-                  <div className="rounded-md border border-white/10 bg-[#151A24] p-3.5">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="flex items-center gap-2 font-semibold text-white">
-                        <Lock
-                          className="h-4 w-4 text-[#34D399]"
-                          aria-hidden="true"
-                        />
-                        3. 8-Leaf SHA-256 Merkle Seal
-                      </span>
-                      <span className="tabular-mono text-[11px] text-slate-300">
-                        ECDSA P-256
-                      </span>
-                    </div>
-                    <p className="mt-1 text-[11px] leading-relaxed text-slate-300">
-                      Binds redacted media, voice notes, and motion liveness so
-                      a single altered byte triggers an immediate tamper alert.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-[#0D1117] px-4 py-3 text-[11px] text-slate-300">
-                  <span className="flex items-center gap-1.5">
-                    <Radio className="h-3.5 w-3.5 text-[#60A5FA]" aria-hidden="true" />
-                    <span>160-char GSM SMS Timestamp Anchor</span>
+                {/* Sliding Canary Priority Tag */}
+                <div className="hero-tag-slide absolute -right-2 -bottom-5 z-20 border-2 border-[#16241d] bg-[#f1cf4a] px-3 py-1.5 shadow-[3px_3px_0_#16241d] sm:-right-4">
+                  <span className="tabular-mono text-xs font-bold text-[#16241d]">
+                    SEV 3.1/4 · RECEIPT LOCKED
                   </span>
-                  <span className="tabular-mono text-[#34D399]">ZE:v1</span>
                 </div>
-              </div>
+              </article>
             </div>
           </div>
         </section>
 
-        {/* How It Works: 3-Step Workflow */}
-        <section id="how-it-works" className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
-          <div className="max-w-2xl">
-            <h2 className="font-editorial text-2xl font-semibold text-[#0F172A]">
-              From polling unit to verified observatory in three steps
-            </h2>
-            <p className="mt-1.5 text-sm text-[#526077]">
-              Designed for bright outdoor daylight, constrained Android handsets,
-              and intermittent mobile networks.
+        {/* Section 2: Cyclic 4-Step Dashed Workflow Loop (Track 5E Return Loop) */}
+        <section
+          id="how-it-works"
+          className="border-b-2 border-[#16241d] bg-[#fbf9f3] py-14"
+        >
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <div className="max-w-2xl">
+              <h2 className="font-editorial text-3xl font-bold text-[#16241d] sm:text-4xl">
+                From polling unit to verified receipt in four steps
+              </h2>
+              <p className="mt-2 text-base text-[#4a5b52]">
+                Designed for bright daylight, low-end Android handsets, and
+                closing the feedback loop so observers always see how their
+                report was handled.
+              </p>
+            </div>
+
+            <ol className="workflow-loop mt-10">
+              {WORKFLOW_STEPS.map((step) => (
+                <li key={step.num} className="flex flex-col">
+                  <div className="relative z-10 inline-flex h-10 w-10 items-center justify-center border-2 border-[#16241d] bg-[#f1cf4a] text-sm font-bold text-[#16241d] shadow-[3px_3px_0_#16241d]">
+                    <span className="tabular-mono">{step.num}</span>
+                  </div>
+                  <h3 className="font-editorial mt-4 text-xl font-bold text-[#16241d]">
+                    {step.title}
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-[#4a5b52]">
+                    {step.body}
+                  </p>
+                </li>
+              ))}
+            </ol>
+
+            {/* Dashed Return Bracket Encoding Track 5E Feedback Loop */}
+            <div className="workflow-loop-return" aria-hidden="true" />
+            <p className="tabular-mono mt-3 text-xs font-semibold text-[#116a43] lg:pl-6">
+              ↑ Track 5E Receipt Loop: Handling status (Received → Under Review
+              → Verified / Escalated) returns to the observer&apos;s Saved
+              Reports outbox.
             </p>
           </div>
-
-          <div className="mt-6 grid divide-y divide-[#DCE3EE] overflow-hidden rounded-lg border border-[#DCE3EE] bg-white lg:grid-cols-3 lg:divide-x lg:divide-y-0">
-            <div className="p-6">
-              <div className="tabular-mono inline-flex h-8 w-8 items-center justify-center rounded-md bg-[#EFF6FF] text-xs font-bold text-[#1E40AF]">
-                01
-              </div>
-              <h3 className="mt-3 text-base font-semibold text-[#0F172A]">
-                Pre-Flight &amp; Frozen-Frame Capture
-              </h3>
-              <p className="mt-1.5 text-xs leading-relaxed text-[#334155]">
-                Observers confirm their assigned polling unit and grant camera,
-                GPS, and motion permissions once before polls open. Snap a
-                still frame, drag privacy masks over faces or PVC VINs, and
-                dictate notes in their preferred local language.
-              </p>
-            </div>
-
-            <div className="p-6">
-              <div className="tabular-mono inline-flex h-8 w-8 items-center justify-center rounded-md bg-[#EFF6FF] text-xs font-bold text-[#1E40AF]">
-                02
-              </div>
-              <h3 className="mt-3 text-base font-semibold text-[#0F172A]">
-                Local Encryption &amp; SMS Anchor
-              </h3>
-              <p className="mt-1.5 text-xs leading-relaxed text-[#334155]">
-                Every observation is sealed on-device and saved in an encrypted
-                local outbox. If mobile broadband is down, one tap opens an
-                SMS pre-filled with a 160-character timestamp lock so full
-                media can sync later without losing evidentiary timing.
-              </p>
-            </div>
-
-            <div className="p-6">
-              <div className="tabular-mono inline-flex h-8 w-8 items-center justify-center rounded-md bg-[#EFF6FF] text-xs font-bold text-[#1E40AF]">
-                03
-              </div>
-              <h3 className="mt-3 text-base font-semibold text-[#0F172A]">
-                Dual-Supervisor Review &amp; Audit
-              </h3>
-              <p className="mt-1.5 text-xs leading-relaxed text-[#334155]">
-                Situation Room supervisors triage incoming dossiers—prioritizing
-                low-confidence AI flags—and apply two distinct cryptographic
-                signatures before publication. Independent auditors can verify
-                any exported JSON manifest offline.
-              </p>
-            </div>
-          </div>
         </section>
 
-        {/* Field Safeguards & Electoral Act Mandate */}
-        <section
-          id="safeguards"
-          className="border-y border-[#DCE3EE] bg-white py-12"
-        >
-          <div className="mx-auto max-w-7xl px-4 sm:px-6">
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div className="max-w-2xl">
-                <h2 className="font-editorial text-2xl font-semibold text-[#0F172A]">
-                  Built for civic accountability, not automated adjudication
-                </h2>
-                <p className="mt-1.5 text-sm text-[#526077]">
-                  Strictly decision-support infrastructure aligned with the
-                  Electoral Act 2022 and zero live electoral server touchpoints.
+        {/* Section 3: Ruled-Paper Field Safeguards Checklist Sheet */}
+        <section id="safeguards" className="border-b-2 border-[#16241d] py-14">
+          <div className="mx-auto grid max-w-6xl items-start gap-8 px-4 sm:px-6 lg:grid-cols-[0.9fr_1.1fr]">
+            <div className="space-y-4">
+              <h2 className="font-editorial text-3xl font-bold text-[#16241d] sm:text-4xl">
+                Civic accountability, never automated adjudication
+              </h2>
+              <p className="text-base leading-relaxed text-[#4a5b52]">
+                Every safeguard is built directly into the handset and ledger
+                protocol—protecting volunteer safety while keeping independent
+                human verification in charge.
+              </p>
+
+              {/* Model Evidence Proof Strip */}
+              <div className="artifact-sheet-flat bg-[#f3eee2] p-4">
+                <p className="tabular-mono text-xs font-bold text-[#16241d]">
+                  VERIFIED ON-DEVICE ML BENCHMARK
+                </p>
+                <dl className="mt-2.5 grid grid-cols-2 gap-3 text-xs">
+                  <div>
+                    <dt className="text-[#4a5b52]">Out-of-domain accuracy</dt>
+                    <dd className="tabular-mono mt-0.5 text-base font-bold text-[#116a43]">
+                      91 / 100
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[#4a5b52]">Shipped model weight</dt>
+                    <dd className="tabular-mono mt-0.5 text-base font-bold text-[#16241d]">
+                      86 KB ONNX
+                    </dd>
+                  </div>
+                </dl>
+                <p className="mt-2 text-xs text-[#4a5b52]">
+                  Outperforms keyword baseline (71/100, McNemar{" "}
+                  <span className="tabular-mono">p = 0.0001</span>) across 5
+                  languages.
                 </p>
               </div>
+
               <button
                 type="button"
                 onClick={() => setIsLimitationsOpen(true)}
-                className="flex min-h-11 items-center gap-1.5 rounded-md border border-[#8A99AD] bg-white px-4 py-2 text-xs font-semibold text-[#0F172A] transition-colors hover:bg-[#EDF1F7]"
+                className="btn-tactile-paper inline-flex min-h-11 items-center gap-2 px-4 py-2.5 text-sm"
               >
-                <Info className="h-4 w-4 text-[#1E40AF]" aria-hidden="true" />
+                <Info className="h-4 w-4 text-[#116a43]" aria-hidden="true" />
                 <span>Read Full System Boundaries</span>
               </button>
             </div>
 
-            <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="rounded-lg border border-[#DCE3EE] bg-[#F5F7FA] p-5">
-                <Globe className="h-5 w-5 text-[#1E40AF]" aria-hidden="true" />
-                <h3 className="mt-3 text-sm font-semibold text-[#0F172A]">
-                  5 Nigerian Languages
-                </h3>
-                <p className="mt-1 text-xs leading-relaxed text-[#334155]">
-                  Voice dictation and on-device triage across English, Nigerian
-                  Pidgin, Hausa, Yoruba, and Igbo with automatic English
-                  translation for situation rooms.
-                </p>
+            {/* Ruled Paper Checklist Artifact */}
+            <div className="artifact-sheet ruled-paper p-5 sm:p-7">
+              <div className="flex items-center justify-between gap-2 border-b-2 border-[#16241d] pb-3">
+                <span className="tabular-mono text-xs font-bold tracking-wide text-[#16241d] uppercase">
+                  FIELD PROTOCOL CHECKLIST · ELECTORAL ACT 2022
+                </span>
+                <span className="rubber-stamp rubber-stamp-verified text-[11px]">
+                  ACTIVE
+                </span>
               </div>
 
-              <div className="rounded-lg border border-[#DCE3EE] bg-[#F5F7FA] p-5">
-                <ShieldCheck
-                  className="h-5 w-5 text-[#0F6E4B]"
-                  aria-hidden="true"
-                />
-                <h3 className="mt-3 text-sm font-semibold text-[#0F172A]">
-                  Honest AI Confidence Gating
-                </h3>
-                <p className="mt-1 text-xs leading-relaxed text-[#334155]">
-                  When low-light capture or constrained device memory drops
-                  confidence, ZeroEye flags mandatory human review instead of
-                  guessing.
-                </p>
+              <ul className="artifact-checklist mt-4 divide-y divide-[#16241d]/12">
+                {SAFEGUARD_ITEMS.map((item) => (
+                  <li key={item.title}>
+                    <div>
+                      <h3 className="text-sm font-bold text-[#16241d] sm:text-base">
+                        {item.title}
+                      </h3>
+                      <p className="mt-1 text-xs leading-relaxed text-[#4a5b52] sm:text-sm">
+                        {item.detail}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        {/* Section 4: Rising-Height Workspace Escalation Ladder */}
+        <section
+          id="portals"
+          className="border-b-2 border-[#16241d] bg-[#fbf9f3] py-14"
+        >
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <div className="max-w-2xl">
+              <h2 className="font-editorial text-3xl font-bold text-[#16241d] sm:text-4xl">
+                Three workspaces, separated by mandate
+              </h2>
+              <p className="mt-2 text-base text-[#4a5b52]">
+                Observers, independent auditors, and CSO supervisors each work
+                in a focused desk tailored to their exact role.
+              </p>
+            </div>
+
+            <div className="workspace-ladder mt-10">
+              {/* Rung 1: Field Observer App */}
+              <div className="artifact-sheet-flat ladder-rung-1 flex flex-col justify-between bg-[#fbf9f3] p-6">
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="tabular-mono text-xs font-bold text-[#4a5b52]">
+                      DESK 01 · FIELD
+                    </span>
+                    <Camera
+                      className="h-5 w-5 text-[#16241d]"
+                      aria-hidden="true"
+                    />
+                  </div>
+                  <h3 className="font-editorial mt-3 text-2xl font-bold text-[#16241d]">
+                    Field Observer Capture
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-[#4a5b52]">
+                    Start anonymously with zero voter card or phone number,
+                    auto-detect your polling unit across 36 states + FCT, blur
+                    bystander faces offline, send 160-character SMS anchors, and
+                    track report handling status.
+                  </p>
+                </div>
+                <Link
+                  href="/workbench?onboard=1"
+                  className="btn-tactile-primary mt-6 flex min-h-11 items-center justify-center gap-2 px-4 py-2.5 text-sm"
+                >
+                  <span>Open Field Capture</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
               </div>
 
-              <div className="rounded-lg border border-[#DCE3EE] bg-[#F5F7FA] p-5">
-                <Users className="h-5 w-5 text-[#1E40AF]" aria-hidden="true" />
-                <h3 className="mt-3 text-sm font-semibold text-[#0F172A]">
-                  Dual-Supervisor Gate
-                </h3>
-                <p className="mt-1 text-xs leading-relaxed text-[#334155]">
-                  No observation is published until two distinct accredited CSO
-                  supervisors cryptographically co-sign the dossier.
-                </p>
+              {/* Rung 2: Forensic Verifier */}
+              <div className="artifact-sheet-flat ladder-rung-2 flex flex-col justify-between bg-[#f3eee2] p-6">
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="tabular-mono text-xs font-bold text-[#4a5b52]">
+                      DESK 02 · PUBLIC AUDIT
+                    </span>
+                    <FileCheck2
+                      className="h-5 w-5 text-[#116a43]"
+                      aria-hidden="true"
+                    />
+                  </div>
+                  <h3 className="font-editorial mt-3 text-2xl font-bold text-[#16241d]">
+                    Independent Forensic Verifier
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-[#4a5b52]">
+                    Load a one-click sample dossier or any exported{" "}
+                    <code className="tabular-mono bg-[#fbf9f3] px-1 py-0.5 text-xs">
+                      .zeroeye.json
+                    </code>{" "}
+                    manifest to inspect all 8 SHA-256 Merkle leaves, Groth16
+                    perimeter proofs, and ECDSA signatures offline in your
+                    browser.
+                  </p>
+                </div>
+                <Link
+                  href="/verifier"
+                  className="btn-tactile-paper mt-6 flex min-h-11 items-center justify-center gap-2 px-4 py-2.5 text-sm"
+                >
+                  <span>Open Forensic Verifier</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
               </div>
 
-              <div className="rounded-lg border border-[#DCE3EE] bg-[#F5F7FA] p-5">
-                <CheckCircle2
-                  className="h-5 w-5 text-[#0F6E4B]"
-                  aria-hidden="true"
-                />
-                <h3 className="mt-3 text-sm font-semibold text-[#0F172A]">
-                  Neutral Procedural Taxonomy
-                </h3>
-                <p className="mt-1 text-xs leading-relaxed text-[#334155]">
-                  Reports classify observable events (Form EC8A posting, BVAS
-                  issues, logistics delays, accessibility) without ever
-                  declaring election outcomes.
-                </p>
+              {/* Rung 3: CSO Situation Room (Tallest, Escalated) */}
+              <div className="artifact-sheet-flat ladder-rung-3 flex flex-col justify-between bg-[#fbf9f3] p-6">
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="tabular-mono text-xs font-bold text-[#116a43]">
+                      DESK 03 · 2-OF-2 SIGN-OFF
+                    </span>
+                    <Users
+                      className="h-5 w-5 text-[#116a43]"
+                      aria-hidden="true"
+                    />
+                  </div>
+                  <h3 className="font-editorial mt-3 text-2xl font-bold text-[#16241d]">
+                    CSO Situation Room
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-[#4a5b52]">
+                    Severity-ranked incident triage queue powered by the trained
+                    Track 5 ONNX model, dual-supervisor ECDSA co-signing gate,
+                    and privacy-preserving logistics &amp; accessibility
+                    analytics across polling units.
+                  </p>
+                  <div className="mt-4 border-t border-dashed border-[#16241d]/25 pt-3">
+                    <span className="tabular-mono text-xs font-semibold text-[#116a43]">
+                      Includes 1-click Demo Supervisor quick sign-in
+                    </span>
+                  </div>
+                </div>
+                <Link
+                  href="/admin/situation-room"
+                  className="btn-tactile-ink mt-6 flex min-h-11 items-center justify-center gap-2 px-4 py-2.5 text-sm"
+                >
+                  <span>Open Situation Room</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
               </div>
             </div>
           </div>
         </section>
 
-        {/* Role Entry Portals */}
-        <section id="portals" className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
-          <h2 className="font-editorial text-2xl font-semibold text-[#0F172A]">
-            Choose your workspace
-          </h2>
-          <p className="mt-1 text-sm text-[#526077]">
-            Each role sees only the tools relevant to its operational mandate.
-          </p>
+        {/* Section 5: Native <details> FAQ & System Boundaries */}
+        <section id="faq" className="py-14">
+          <div className="mx-auto max-w-4xl px-4 sm:px-6">
+            <h2 className="font-editorial text-3xl font-bold text-[#16241d] sm:text-4xl">
+              Straight answers on privacy and limits
+            </h2>
+            <p className="mt-2 text-base text-[#4a5b52]">
+              What ZeroEye verifies, what stays on your handset, and what
+              requires human judgment.
+            </p>
 
-          <div className="mt-6 grid gap-4 md:grid-cols-3">
-            <div className="flex flex-col justify-between rounded-lg border border-[#DCE3EE] bg-white p-6">
-              <div>
-                <div className="flex h-10 w-10 items-center justify-center rounded-md bg-[#EFF6FF] text-[#1E40AF]">
-                  <Camera className="h-5 w-5" aria-hidden="true" />
-                </div>
-                <h3 className="mt-3 text-base font-semibold text-[#0F172A]">
-                  Field Observer App
-                </h3>
-                <p className="mt-1 text-xs leading-relaxed text-[#334155]">
-                  Start anonymously by default (zero voter card or phone number
-                  collected), auto-detect your polling unit across 36 states +
-                  FCT, auto-blur bystander faces offline, send 160-character SMS
-                  backups, and track report handling status.
-                </p>
-              </div>
-              <Link
-                href="/workbench?onboard=1"
-                className="mt-5 flex min-h-11 items-center justify-center gap-1.5 rounded-md bg-[#1E40AF] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#1E3A8A]"
-              >
-                <span>Open Field Capture</span>
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </Link>
-            </div>
-
-            <div className="flex flex-col justify-between rounded-lg border border-[#DCE3EE] bg-white p-6">
-              <div>
-                <div className="flex h-10 w-10 items-center justify-center rounded-md bg-[#ECFDF5] text-[#0F6E4B]">
-                  <Users className="h-5 w-5" aria-hidden="true" />
-                </div>
-                <h3 className="mt-3 text-base font-semibold text-[#0F172A]">
-                  CSO Situation Room
-                </h3>
-                <p className="mt-1 text-xs leading-relaxed text-[#334155]">
-                  Severity-ranked incident triage queue powered by the trained
-                  Track 5 ONNX model, dual-supervisor ECDSA sign-off gate, and
-                  privacy-preserving Track 5 logistics &amp; accessibility
-                  insights.
-                </p>
-              </div>
-              <Link
-                href="/admin/situation-room"
-                className="mt-5 flex min-h-11 items-center justify-center gap-1.5 rounded-md border border-[#0F6E4B] bg-[#ECFDF5] px-4 py-2 text-xs font-semibold text-[#0F6E4B] transition-colors hover:bg-[#D1FAE5]"
-              >
-                <span>Open Situation Room</span>
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </Link>
-            </div>
-
-            <div className="flex flex-col justify-between rounded-lg border border-[#DCE3EE] bg-white p-6">
-              <div>
-                <div className="flex h-10 w-10 items-center justify-center rounded-md bg-[#EFF6FF] text-[#1E40AF]">
-                  <FileCheck2 className="h-5 w-5" aria-hidden="true" />
-                </div>
-                <h3 className="mt-3 text-base font-semibold text-[#0F172A]">
-                  Independent Forensic Verifier
-                </h3>
-                <p className="mt-1 text-xs leading-relaxed text-[#334155]">
-                  Load any exported{" "}
-                  <code className="tabular-mono">.zeroeye.json</code> manifest
-                  to inspect all 8 Merkle leaves and independently verify its
-                  Groth16 location proof, Polling Unit bounds, and ECDSA
-                  signature in your browser.
-                </p>
-              </div>
-              <Link
-                href="/verifier"
-                className="mt-5 flex min-h-11 items-center justify-center gap-1.5 rounded-md border border-[#8A99AD] bg-white px-4 py-2 text-xs font-semibold text-[#0F172A] transition-colors hover:bg-[#EDF1F7]"
-              >
-                <span>Open Forensic Verifier</span>
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </Link>
+            <div className="mt-8 border-t-2 border-[#16241d]">
+              {FAQ_ITEMS.map((item) => (
+                <details
+                  key={item.q}
+                  className="artifact-faq border-b-2 border-[#16241d] bg-[#fbf9f3]/80 px-4 py-4 sm:px-5"
+                >
+                  <summary className="flex min-h-11 items-center justify-between gap-4 text-left text-base font-bold text-[#16241d]">
+                    <span>{item.q}</span>
+                    <Plus
+                      className="faq-plus h-5 w-5 shrink-0 text-[#16241d]"
+                      aria-hidden="true"
+                    />
+                  </summary>
+                  <p className="mt-2 max-w-3xl pb-1 text-sm leading-relaxed text-[#4a5b52]">
+                    {item.a}
+                  </p>
+                </details>
+              ))}
             </div>
           </div>
         </section>
       </main>
 
-      {/* Footer */}
-      <footer className="border-t border-[#DCE3EE] bg-white">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-5 text-xs text-[#526077] sm:px-6">
+      {/* Archival Colophon Footer */}
+      <footer className="border-t-2 border-[#16241d] bg-[#fbf9f3]">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-6 text-xs text-[#4a5b52] sm:px-6 sm:text-sm">
           <div>
-            <strong className="text-[#0F172A]">ZeroEye</strong> — Independent
-            civic observation ledger. Synthetic &amp; public geo-boundary
-            dataset only.
+            <strong className="font-editorial text-base text-[#16241d]">
+              ZeroEye
+            </strong>{" "}
+            — Independent civic observation ledger. Synthetic &amp; public
+            geo-boundary dataset only.
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-5">
             <button
               type="button"
               onClick={() => setIsLimitationsOpen(true)}
-              className="min-h-11 font-semibold text-[#1E40AF] underline underline-offset-2"
+              className="min-h-11 font-bold text-[#116a43] underline underline-offset-4 hover:text-[#16241d]"
             >
               System Boundaries
             </button>
             <Link
               href="/workbench"
-              className="min-h-11 inline-flex items-center font-semibold text-[#0F172A] hover:text-[#1E40AF]"
+              className="inline-flex min-h-11 items-center font-bold text-[#16241d] underline-offset-4 hover:text-[#116a43] hover:underline"
             >
-              Workbench
+              Field Workbench
+            </Link>
+            <Link
+              href="/admin/situation-room"
+              className="inline-flex min-h-11 items-center font-bold text-[#16241d] underline-offset-4 hover:text-[#116a43] hover:underline"
+            >
+              Situation Room
             </Link>
           </div>
         </div>

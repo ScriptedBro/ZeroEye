@@ -194,22 +194,23 @@ export function ForensicVerifierWorkspace({
 
   if (requireStaffAuth && !isAuthenticated) {
     return (
-      <div className="mx-auto my-8 max-w-md rounded-xl border border-[#DCE3EE] bg-white p-6 text-center shadow-sm sm:p-8">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#EFF6FF] text-[#1E40AF]">
+      <div className="artifact-sheet mx-auto my-8 max-w-md p-6 text-center sm:p-8">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center border-2 border-[#16241d] bg-[#16241d] text-[#f1cf4a]">
           <FileCheck2 className="h-6 w-6" aria-hidden="true" />
         </div>
-        <h2 className="mt-4 text-base font-bold text-[#0F172A]">
+        <h2 className="font-editorial mt-4 text-xl font-bold text-[#16241d]">
           Staff Sign-In Required
         </h2>
-        <p className="mt-2 text-xs leading-relaxed text-[#526077]">
+        <p className="mt-2 text-xs leading-relaxed text-[#4a5b52]">
           Sign in on the Situation Room tab to audit live dossiers, or use the
           public standalone verifier to inspect an exported{" "}
-          <code className="tabular-mono">.zeroeye.json</code> file.
+          <code className="tabular-mono bg-[#f3eee2] px-1">.zeroeye.json</code>{" "}
+          file.
         </p>
         <button
           type="button"
           onClick={onGoToStaffLogin}
-          className="mt-5 min-h-11 w-full rounded-md bg-[#1E40AF] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#1E3A8A]"
+          className="btn-tactile-primary mt-5 min-h-12 w-full px-4 py-2.5 text-sm"
         >
           Go to Staff Sign-In
         </button>
@@ -231,17 +232,20 @@ export function ForensicVerifierWorkspace({
       {/* Left 6 Columns: Interactive 8-Leaf SHA-256 Merkle Tree & JSON Manifest */}
       <section
         aria-labelledby="verifier-heading"
-        className="ledger-panel min-w-0 flex flex-col gap-4 rounded-lg border border-[#DCE3EE] bg-white p-5 shadow-2xs lg:col-span-6"
+        className="artifact-sheet min-w-0 flex flex-col gap-4 p-5 lg:col-span-6"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#DCE3EE] pb-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#16241d] pb-3.5">
           <div>
+            <p className="tabular-mono text-[11px] font-bold tracking-wider text-[#4a5b52] uppercase">
+              Public Audit Desk · Offline Browser Check
+            </p>
             <h1
               id="verifier-heading"
-              className="font-editorial text-lg font-semibold text-[#0F172A]"
+              className="font-editorial text-xl font-bold text-[#16241d]"
             >
               Interactive Merkle Tree &amp; Manifest Explorer
             </h1>
-            <p className="text-xs text-[#526077]">
+            <p className="text-xs text-[#4a5b52]">
               Inspect all 8 SHA-256 leaves, test 1-byte tamper detection, and
               verify Groth16 Polling Unit bounds locally in your browser.
             </p>
@@ -252,7 +256,7 @@ export function ForensicVerifierWorkspace({
               type="button"
               onClick={handleLoadSampleDossier}
               disabled={isLoadingSample}
-              className="flex min-h-11 items-center gap-1.5 rounded-md bg-[#1E40AF] px-3 py-2 text-xs font-semibold text-white hover:bg-[#1E3A8A] disabled:opacity-50"
+              className="btn-tactile-primary flex min-h-11 items-center gap-1.5 px-3.5 py-2 text-xs disabled:opacity-50"
             >
               <FileCheck2 className="h-3.5 w-3.5" aria-hidden="true" />
               <span>
@@ -263,14 +267,14 @@ export function ForensicVerifierWorkspace({
               <button
                 type="button"
                 onClick={handleRestoreOriginalManifest}
-                className="flex min-h-11 items-center gap-1.5 rounded-md border border-[#8A99AD] bg-white px-3 py-2 text-xs font-semibold text-[#0F172A] hover:bg-[#EDF1F7]"
+                className="btn-tactile-paper flex min-h-11 items-center gap-1.5 px-3 py-2 text-xs"
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Restore Original</span>
               </button>
             )}
-            <label className="flex min-h-11 cursor-pointer items-center gap-1.5 rounded-md border border-[#1E40AF] bg-[#EFF6FF] px-3 py-2 text-xs font-semibold text-[#1E40AF] hover:bg-[#DBEAFE]">
-              <FolderUp className="h-3.5 w-3.5" aria-hidden="true" />
+            <label className="btn-tactile-paper flex min-h-11 cursor-pointer items-center gap-1.5 px-3 py-2 text-xs">
+              <FolderUp className="h-3.5 w-3.5 text-[#116a43]" aria-hidden="true" />
               <span>Load .zeroeye.json</span>
               <input
                 type="file"
@@ -297,16 +301,16 @@ export function ForensicVerifierWorkspace({
 
         {/* Interactive 8-Leaf SHA-256 Merkle Tree Visual Diagram */}
         {parsedVerifierDossier?.merkleSeal?.leaves && (
-          <div className="rounded-lg border border-[#DCE3EE] bg-[#11151C] p-4 text-white">
-            <div className="mb-3 flex items-center justify-between text-xs">
-              <span className="font-semibold text-slate-200">
+          <div className="border-2 border-[#16241d] bg-[#141918] p-4 text-[#fbf9f3]">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="font-bold text-[#fbf9f3]">
                 8-Leaf Binary SHA-256 Merkle Tree Hierarchy
               </span>
               <span
-                className={`tabular-mono rounded px-2 py-0.5 text-[11px] font-semibold ${
+                className={`tabular-mono border px-2 py-0.5 text-[11px] font-bold ${
                   verifierResult?.merkleValid !== false
-                    ? "bg-[#0F6E4B]/30 text-[#6EE7B7]"
-                    : "bg-[#B91C1C]/40 text-[#FCA5A5]"
+                    ? "border-[#34D399] bg-[#116a43]/40 text-[#6EE7B7]"
+                    : "border-[#F87171] bg-[#b82522]/40 text-[#FCA5A5]"
                 }`}
               >
                 {verifierResult?.merkleValid !== false
@@ -316,18 +320,18 @@ export function ForensicVerifierWorkspace({
             </div>
 
             <div
-              className={`mb-3 rounded-md border p-2.5 text-center ${
+              className={`mb-3 border-2 p-2.5 text-center ${
                 verifierResult?.merkleValid !== false
-                  ? "border-[#34D399]/50 bg-[#0F6E4B]/20"
-                  : "border-[#F87171] bg-[#B91C1C]/25"
+                  ? "border-[#34D399]/60 bg-[#116a43]/20"
+                  : "border-[#F87171] bg-[#b82522]/25"
               }`}
             >
-              <div className="text-[10px] font-semibold tracking-wider text-slate-300 uppercase">
+              <div className="tabular-mono text-[10px] font-bold tracking-wider text-[#d7d2c4] uppercase">
                 ECDSA P-256 Signed Merkle Root
               </div>
               <div
                 translate="no"
-                className="tabular-mono mt-0.5 truncate text-xs font-semibold text-white"
+                className="tabular-mono mt-0.5 truncate text-xs font-bold text-[#fbf9f3]"
               >
                 {verifierResult?.recomputedRoot ??
                   parsedVerifierDossier.merkleSeal.merkleRoot}
@@ -343,12 +347,12 @@ export function ForensicVerifierWorkspace({
                     key={leaf.index}
                     type="button"
                     onClick={() => setSelectedLeafIndex(leaf.index)}
-                    className={`flex min-h-11 min-w-[44px] flex-col items-center justify-center rounded-md border p-2 text-center transition-all ${
+                    className={`flex min-h-11 min-w-[44px] flex-col items-center justify-center border-2 p-2 text-center transition-colors ${
                       isMutated
-                        ? "border-[#F87171] bg-[#B91C1C]/30 text-red-200"
+                        ? "border-[#F87171] bg-[#b82522]/40 text-red-100"
                         : isSelected
-                        ? "border-[#60A5FA] bg-[#1E40AF] text-white"
-                        : "border-white/15 bg-white/5 text-slate-300 hover:bg-white/10"
+                        ? "border-[#f1cf4a] bg-[#f1cf4a] text-[#16241d]"
+                        : "border-[#fbf9f3]/20 bg-[#1e2624] text-[#d7d2c4] hover:border-[#f1cf4a]/70"
                     }`}
                   >
                     <span className="tabular-mono text-xs font-bold">
@@ -356,7 +360,7 @@ export function ForensicVerifierWorkspace({
                     </span>
                     <span
                       translate="no"
-                      className="tabular-mono mt-0.5 text-[10px] opacity-80"
+                      className="tabular-mono mt-0.5 text-[10px] opacity-85"
                     >
                       {leaf.leafHashHex.slice(0, 4)}
                     </span>
@@ -366,14 +370,14 @@ export function ForensicVerifierWorkspace({
             </div>
 
             {parsedVerifierDossier.merkleSeal.leaves[selectedLeafIndex] && (
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-white/10 bg-black/40 p-2.5 text-[11px]">
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border border-[#fbf9f3]/15 bg-[#0d1110] p-3 text-[11px]">
                 <div className="min-w-0 space-y-0.5">
-                  <div className="font-semibold text-white">
+                  <div className="font-bold text-[#fbf9f3]">
                     Leaf L{selectedLeafIndex} Digest:
                   </div>
                   <div
                     translate="no"
-                    className="tabular-mono break-all text-slate-300"
+                    className="tabular-mono break-all text-[#d7d2c4]"
                   >
                     {parsedVerifierDossier.merkleSeal.leaves[selectedLeafIndex]
                       ?.key
@@ -388,7 +392,7 @@ export function ForensicVerifierWorkspace({
                 <button
                   type="button"
                   onClick={() => handleIntroduceLeafMutation(selectedLeafIndex)}
-                  className="flex min-h-11 min-w-[44px] items-center justify-center rounded-md border border-[#F87171]/60 bg-[#B91C1C] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-red-700"
+                  className="flex min-h-11 min-w-[44px] items-center justify-center border-2 border-[#FCA5A5] bg-[#b82522] px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-red-800"
                 >
                   Tamper 1 Byte in Leaf L{selectedLeafIndex}
                 </button>
@@ -400,7 +404,7 @@ export function ForensicVerifierWorkspace({
         <div className="flex items-center justify-between">
           <label
             htmlFor="manifest-json-editor"
-            className="text-xs font-semibold text-[#0F172A]"
+            className="text-xs font-bold text-[#16241d]"
           >
             Raw Cryptographic Dossier JSON Manifest
           </label>
@@ -408,7 +412,7 @@ export function ForensicVerifierWorkspace({
             type="button"
             onClick={() => runVerificationOnJsonString(verifierJsonInput)}
             disabled={!verifierJsonInput.trim()}
-            className="min-h-11 min-w-[44px] rounded-md bg-[#1E40AF] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#1E3A8A] disabled:opacity-40"
+            className="btn-tactile-ink min-h-10 min-w-[44px] px-4 py-2 text-xs disabled:opacity-40"
           >
             Re-Verify Manifest
           </button>
@@ -417,7 +421,7 @@ export function ForensicVerifierWorkspace({
         {parseError && (
           <p
             role="alert"
-            className="rounded-md border border-[#FCA5A5] bg-[#FEF2F2] px-3 py-2 text-xs font-medium text-[#B91C1C]"
+            className="border-2 border-[#b82522] bg-[#fdeceb] px-3 py-2 text-xs font-semibold text-[#b82522]"
           >
             JSON syntax error: {parseError}
           </p>
@@ -433,23 +437,28 @@ export function ForensicVerifierWorkspace({
           }}
           spellCheck={false}
           placeholder="Paste or load a ZeroEye cryptographic dossier JSON manifest…"
-          className="tabular-mono w-full flex-1 rounded-md border border-[#8A99AD] bg-[#F5F7FA] p-3 text-xs leading-relaxed text-[#0F172A]"
+          className="tabular-mono w-full flex-1 border-2 border-[#16241d] bg-[#f3eee2] p-3 text-xs leading-relaxed text-[#16241d] placeholder-[#4a5b52]"
         />
       </section>
 
-      {/* Right 6 Columns: Live Forensic Audit Output */}
+      {/* Right 6 Columns: Live Forensic Audit Inspection Slip */}
       <section
         aria-labelledby="audit-report-heading"
-        className="ledger-panel min-w-0 rounded-lg border border-[#DCE3EE] bg-white p-5 shadow-2xs lg:col-span-6"
+        className="artifact-slip min-w-0 p-5 lg:col-span-6"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#DCE3EE] pb-3.5">
-          <h2
-            id="audit-report-heading"
-            className="font-editorial text-lg font-semibold text-[#0F172A]"
-          >
-            Independent Forensic Audit Report
-          </h2>
-          <span className="tabular-mono rounded border border-[#DCE3EE] bg-[#F5F7FA] px-2 py-0.5 text-[11px] font-medium text-[#334155]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#16241d] pb-3.5">
+          <div>
+            <p className="tabular-mono text-[11px] font-bold tracking-wider text-[#4a5b52] uppercase">
+              Form ZE-AUDIT · Inspection Tag
+            </p>
+            <h2
+              id="audit-report-heading"
+              className="font-editorial text-xl font-bold text-[#16241d]"
+            >
+              Independent Forensic Audit Report
+            </h2>
+          </div>
+          <span className="tabular-mono border border-[#16241d]/30 bg-[#f3eee2] px-2 py-0.5 text-[11px] font-semibold text-[#16241d]">
             snarkjs.groth16.verify + WebCrypto
           </span>
         </div>
@@ -459,52 +468,64 @@ export function ForensicVerifierWorkspace({
             <div
               role="status"
               aria-live="polite"
-              className={`flex items-start gap-3 rounded-lg border p-4 ${
+              className={`flex flex-wrap items-start justify-between gap-3 border-2 p-4 ${
                 verifierResult.overallPass
-                  ? "border-[#6EE7B7] bg-[#ECFDF5] text-[#0F6E4B]"
-                  : "border-[#FCA5A5] bg-[#FEF2F2] text-[#B91C1C]"
+                  ? "border-[#116a43] bg-[#e7f4ec] text-[#116a43]"
+                  : "border-[#b82522] bg-[#fdeceb] text-[#b82522]"
               }`}
             >
-              {verifierResult.overallPass ? (
-                <ShieldCheck
-                  className="mt-0.5 h-5 w-5 shrink-0"
-                  aria-hidden="true"
-                />
-              ) : (
-                <ShieldAlert
-                  className="mt-0.5 h-5 w-5 shrink-0"
-                  aria-hidden="true"
-                />
-              )}
-              <div>
-                <div className="text-sm font-semibold">
-                  {verifierResult.overallPass
-                    ? "All 4 Cryptographic Checks Mathematically Verified"
-                    : "Cryptographic Verification Failed — Evidence Rejected"}
-                </div>
-                <div className="tabular-mono mt-1 text-[11px]">
-                  {verifierResult.overallPass
-                    ? `Verified at ${dateTimeFormatter.format(
-                        new Date(verifierResult.checkedAt)
-                      )}`
-                    : verifierResult.reason ||
-                      `Mutated Leaf Indices: [${mutatedLeafIndices
-                        .map((i) => `L${i}`)
-                        .join(", ")}] broke the signed SHA-256 Merkle root.`}
+              <div className="flex min-w-0 flex-1 items-start gap-3">
+                {verifierResult.overallPass ? (
+                  <ShieldCheck
+                    className="mt-0.5 h-5 w-5 shrink-0"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <ShieldAlert
+                    className="mt-0.5 h-5 w-5 shrink-0"
+                    aria-hidden="true"
+                  />
+                )}
+                <div>
+                  <div className="text-sm font-bold">
+                    {verifierResult.overallPass
+                      ? "All 4 Cryptographic Checks Mathematically Verified"
+                      : "Cryptographic Verification Failed — Evidence Rejected"}
+                  </div>
+                  <div className="tabular-mono mt-1 text-[11px]">
+                    {verifierResult.overallPass
+                      ? `Verified at ${dateTimeFormatter.format(
+                          new Date(verifierResult.checkedAt)
+                        )}`
+                      : verifierResult.reason ||
+                        `Mutated Leaf Indices: [${mutatedLeafIndices
+                          .map((i) => `L${i}`)
+                          .join(", ")}] broke the signed SHA-256 Merkle root.`}
+                  </div>
                 </div>
               </div>
+
+              <span
+                className={`rubber-stamp shrink-0 text-xs ${
+                  verifierResult.overallPass
+                    ? "rubber-stamp-verified"
+                    : "rubber-stamp-crimson"
+                }`}
+              >
+                {verifierResult.overallPass ? "VERIFIED" : "REJECTED"}
+              </span>
             </div>
 
-            <dl className="divide-y divide-[#DCE3EE] overflow-hidden rounded-lg border border-[#DCE3EE] bg-[#F5F7FA] tabular-mono text-xs">
+            <dl className="tabular-mono divide-y divide-dashed divide-[#16241d]/25 border-2 border-[#16241d] bg-[#fbf9f3] text-xs">
               <div className="flex items-center justify-between px-4 py-3">
-                <dt className="font-sans font-medium text-[#334155]">
+                <dt className="font-sans font-bold text-[#16241d]">
                   1. Circom Groth16 Proof (bn128 Pairing)
                 </dt>
                 <dd
-                  className={`rounded px-2 py-0.5 font-semibold ${
+                  className={`border px-2 py-0.5 font-bold ${
                     verifierResult.zkValid
-                      ? "bg-[#ECFDF5] text-[#0F6E4B]"
-                      : "bg-[#FEF2F2] text-[#B91C1C]"
+                      ? "border-[#116a43] bg-[#e7f4ec] text-[#116a43]"
+                      : "border-[#b82522] bg-[#fdeceb] text-[#b82522]"
                   }`}
                 >
                   {verifierResult.zkValid
@@ -513,29 +534,29 @@ export function ForensicVerifierWorkspace({
                 </dd>
               </div>
               <div className="flex items-center justify-between px-4 py-3">
-                <dt className="font-sans font-medium text-[#334155]">
+                <dt className="font-sans font-bold text-[#16241d]">
                   2. Registered Polling Unit Bounds Binding
                 </dt>
                 <dd
-                  className={`rounded px-2 py-0.5 font-semibold ${
+                  className={`border px-2 py-0.5 font-bold ${
                     verifierResult.zkPollingUnitBound
-                      ? "bg-[#ECFDF5] text-[#0F6E4B]"
-                      : "bg-[#FEF2F2] text-[#B91C1C]"
+                      ? "border-[#116a43] bg-[#e7f4ec] text-[#116a43]"
+                      : "border-[#b82522] bg-[#fdeceb] text-[#b82522]"
                   }`}
                 >
                   {verifierResult.zkPollingUnitBound ? "MATCHED" : "MISMATCH"}
                 </dd>
               </div>
               <div className="flex items-center justify-between px-4 py-3">
-                <dt className="font-sans font-medium text-[#334155]">
+                <dt className="font-sans font-bold text-[#16241d]">
                   3. 8-Leaf SHA-256 Merkle Root &amp; Preimages
                 </dt>
                 <dd
-                  className={`rounded px-2 py-0.5 font-semibold ${
+                  className={`border px-2 py-0.5 font-bold ${
                     verifierResult.merkleValid &&
                     verifierResult.leafPreimagesValid
-                      ? "bg-[#ECFDF5] text-[#0F6E4B]"
-                      : "bg-[#FEF2F2] text-[#B91C1C]"
+                      ? "border-[#116a43] bg-[#e7f4ec] text-[#116a43]"
+                      : "border-[#b82522] bg-[#fdeceb] text-[#b82522]"
                   }`}
                 >
                   {verifierResult.merkleValid &&
@@ -545,14 +566,14 @@ export function ForensicVerifierWorkspace({
                 </dd>
               </div>
               <div className="flex items-center justify-between px-4 py-3">
-                <dt className="font-sans font-medium text-[#334155]">
+                <dt className="font-sans font-bold text-[#16241d]">
                   4. WebCrypto ECDSA P-256 Signature
                 </dt>
                 <dd
-                  className={`rounded px-2 py-0.5 font-semibold ${
+                  className={`border px-2 py-0.5 font-bold ${
                     verifierResult.ecdsaValid
-                      ? "bg-[#ECFDF5] text-[#0F6E4B]"
-                      : "bg-[#FEF2F2] text-[#B91C1C]"
+                      ? "border-[#116a43] bg-[#e7f4ec] text-[#116a43]"
+                      : "border-[#b82522] bg-[#fdeceb] text-[#b82522]"
                   }`}
                 >
                   {verifierResult.ecdsaValid ? "PASS" : "INVALID"}
@@ -560,45 +581,45 @@ export function ForensicVerifierWorkspace({
               </div>
             </dl>
 
-            <dl className="space-y-3 rounded-lg border border-[#DCE3EE] bg-[#F5F7FA] p-4 tabular-mono text-[11px]">
+            <dl className="tabular-mono space-y-3 border-2 border-[#16241d] bg-[#f3eee2] p-4 text-[11px]">
               <div>
-                <dt className="font-sans font-semibold text-[#526077]">
+                <dt className="font-sans font-bold text-[#4a5b52]">
                   ECDSA Signed Capture Merkle Root
                 </dt>
-                <dd translate="no" className="mt-0.5 break-all text-[#0F172A]">
+                <dd translate="no" className="mt-0.5 break-all text-[#16241d]">
                   {verifierResult.claimedRoot}
                 </dd>
               </div>
               <div>
-                <dt className="font-sans font-semibold text-[#526077]">
+                <dt className="font-sans font-bold text-[#4a5b52]">
                   Independently Recomputed Leaf Merkle Root
                 </dt>
                 <dd
                   translate="no"
-                  className={`mt-0.5 break-all font-semibold ${
+                  className={`mt-0.5 break-all font-bold ${
                     verifierResult.merkleValid
-                      ? "text-[#0F6E4B]"
-                      : "text-[#B91C1C]"
+                      ? "text-[#116a43]"
+                      : "text-[#b82522]"
                   }`}
                 >
                   {verifierResult.recomputedRoot}
                 </dd>
               </div>
               <div>
-                <dt className="font-sans font-semibold text-[#526077]">
+                <dt className="font-sans font-bold text-[#4a5b52]">
                   Poseidon(4) Sybil-Resistant Nullifier (Signal[1])
                 </dt>
-                <dd translate="no" className="mt-0.5 break-all text-[#334155]">
+                <dd translate="no" className="mt-0.5 break-all text-[#16241d]">
                   {verifierResult.nullifier}
                 </dd>
               </div>
             </dl>
           </div>
         ) : (
-          <div className="mt-5 flex min-h-52 flex-col items-center justify-center gap-3 rounded-lg border border-[#DCE3EE] bg-[#F5F7FA] p-6 text-center text-sm text-[#526077]">
+          <div className="ruled-paper mt-5 flex min-h-56 flex-col items-center justify-center gap-4 border-2 border-dashed border-[#16241d]/35 p-6 text-center text-sm text-[#4a5b52]">
             <p className="max-w-md leading-relaxed">
               Load a{" "}
-              <code className="tabular-mono rounded bg-white px-1.5 py-0.5 text-xs text-[#0F172A]">
+              <code className="tabular-mono border border-[#16241d]/30 bg-white px-1.5 py-0.5 text-xs text-[#16241d]">
                 .zeroeye.json
               </code>{" "}
               dossier manifest—or click below to load a live synthetic sample—to
@@ -608,7 +629,7 @@ export function ForensicVerifierWorkspace({
               type="button"
               onClick={handleLoadSampleDossier}
               disabled={isLoadingSample}
-              className="min-h-11 rounded-md bg-[#1E40AF] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1E3A8A] disabled:opacity-50"
+              className="btn-tactile-primary min-h-12 px-5 py-2.5 text-sm disabled:opacity-50"
             >
               {isLoadingSample
                 ? "Loading Sample…"

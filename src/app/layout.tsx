@@ -1,39 +1,51 @@
 import type { Metadata, Viewport } from "next";
-import { Fira_Code, Newsreader, Public_Sans } from "next/font/google";
+import {
+  Archivo,
+  Caveat,
+  IBM_Plex_Mono,
+  Newsreader,
+} from "next/font/google";
 import "./globals.css";
 
-const publicSans = Public_Sans({
+const archivo = Archivo({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-public-sans",
+  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-archivo",
   display: "swap",
 });
 
 const newsreader = Newsreader({
   subsets: ["latin"],
-  weight: ["500", "600"],
+  weight: ["500", "600", "700"],
   variable: "--font-newsreader",
   display: "swap",
 });
 
-const firaCode = Fira_Code({
+const ibmPlexMono = IBM_Plex_Mono({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-fira-code",
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-ibm-mono",
+  display: "swap",
+});
+
+const caveat = Caveat({
+  subsets: ["latin"],
+  weight: ["600", "700"],
+  variable: "--font-caveat",
   display: "swap",
 });
 
 export const metadata: Metadata = {
   title: "ZeroEye | Verifiable Civic Witness Ledger for Election Observers",
   description:
-    "Offline-first, privacy-preserving election observation dossiers with tamper-evident media seals, zero-knowledge location verification, and dual-supervisor review.",
+    "Offline-first, privacy-preserving election observation dossiers with on-device face blur, zero-knowledge geofence filtering, 160-char SMS anchors, and dual-supervisor review.",
   manifest: "/manifest.json",
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#F5F7FA",
+  themeColor: "#efe9dc",
 };
 
 export default function RootLayout({
@@ -44,12 +56,12 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`light ${publicSans.variable} ${newsreader.variable} ${firaCode.variable}`}
+      className={`light ${archivo.variable} ${newsreader.variable} ${ibmPlexMono.variable} ${caveat.variable}`}
     >
-      <body className="antialiased selection:bg-[#1E40AF] selection:text-white">
+      <body className="antialiased selection:bg-[#f1cf4a] selection:text-[#16241d]">
         <a
           href="#main-workspace"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-[#1E40AF] focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:border-2 focus:border-[#16241d] focus:bg-[#f1cf4a] focus:px-4 focus:py-2.5 focus:text-sm focus:font-bold focus:text-[#16241d]"
         >
           Skip to main content
         </a>
