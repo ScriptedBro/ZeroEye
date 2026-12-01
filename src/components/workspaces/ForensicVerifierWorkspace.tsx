@@ -228,14 +228,14 @@ export function ForensicVerifierWorkspace({
   }
 
   return (
-    <div className="grid gap-5 lg:grid-cols-12">
+    <div className="grid min-w-0 gap-5 lg:grid-cols-12">
       {/* Left 6 Columns: Interactive 8-Leaf SHA-256 Merkle Tree & JSON Manifest */}
       <section
         aria-labelledby="verifier-heading"
-        className="artifact-sheet min-w-0 flex flex-col gap-4 p-5 lg:col-span-6"
+        className="artifact-sheet flex min-w-0 flex-col gap-4 p-4 sm:p-5 lg:col-span-6"
       >
         <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#16241d] pb-3.5">
-          <div>
+          <div className="min-w-0">
             <p className="tabular-mono text-[11px] font-bold tracking-wider text-[#4a5b52] uppercase">
               Public Audit Desk · Offline Browser Check
             </p>
@@ -251,12 +251,12 @@ export function ForensicVerifierWorkspace({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="grid w-full grid-cols-1 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
             <button
               type="button"
               onClick={handleLoadSampleDossier}
               disabled={isLoadingSample}
-              className="btn-tactile-primary flex min-h-11 items-center gap-1.5 px-3.5 py-2 text-xs disabled:opacity-50"
+              className="btn-tactile-primary flex min-h-11 items-center justify-center gap-1.5 px-3.5 py-2 text-xs disabled:opacity-50"
             >
               <FileCheck2 className="h-3.5 w-3.5" aria-hidden="true" />
               <span>
@@ -267,13 +267,13 @@ export function ForensicVerifierWorkspace({
               <button
                 type="button"
                 onClick={handleRestoreOriginalManifest}
-                className="btn-tactile-paper flex min-h-11 items-center gap-1.5 px-3 py-2 text-xs"
+                className="btn-tactile-paper flex min-h-11 items-center justify-center gap-1.5 px-3 py-2 text-xs"
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Restore Original</span>
               </button>
             )}
-            <label className="btn-tactile-paper flex min-h-11 cursor-pointer items-center gap-1.5 px-3 py-2 text-xs">
+            <label className="btn-tactile-paper flex min-h-11 cursor-pointer items-center justify-center gap-1.5 px-3 py-2 text-xs">
               <FolderUp className="h-3.5 w-3.5 text-[#116a43]" aria-hidden="true" />
               <span>Load .zeroeye.json</span>
               <input

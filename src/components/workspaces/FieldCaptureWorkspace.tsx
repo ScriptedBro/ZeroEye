@@ -198,19 +198,15 @@ export function FieldCaptureWorkspace({
     }
 
     ctx.fillStyle = "#fbf9f3";
-    ctx.font = "700 15px 'Archivo', sans-serif";
+    ctx.font = "700 18px 'Archivo', sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText(
-      "Optical Rangefinder Standby — Awaiting Live Camera or Photo",
-      w / 2,
-      h / 2 - 12
-    );
+    ctx.fillText("Camera Standby — Ready for Capture", w / 2, h / 2 - 12);
     ctx.fillStyle = "#c9c4b5";
-    ctx.font = "400 12px 'IBM Plex Mono', monospace";
+    ctx.font = "500 14px 'IBM Plex Mono', monospace";
     ctx.fillText(
-      "Offline UltraFace ONNX auto-detects & blurs bystander faces on-device",
+      "Auto-blurs bystander faces offline via UltraFace ONNX",
       w / 2,
-      h / 2 + 16
+      h / 2 + 18
     );
     ctx.textAlign = "start";
   }, [streamResolution.w, streamResolution.h]);
@@ -596,16 +592,16 @@ export function FieldCaptureWorkspace({
   };
 
   return (
-    <div className="artifact-sheet grid overflow-hidden lg:grid-cols-12">
+    <div className="artifact-sheet grid min-w-0 overflow-hidden lg:grid-cols-12">
       <canvas ref={workCanvasRef} className="hidden" />
 
       {/* Left 7 Columns: Matte Rangefinder Optical Well */}
       <section
         aria-labelledby="rangefinder-heading"
-        className="flex flex-col justify-between bg-[#141918] text-[#fbf9f3] lg:col-span-7"
+        className="flex min-w-0 flex-col justify-between bg-[#141918] text-[#fbf9f3] lg:col-span-7"
       >
-        <div>
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#fbf9f3]/15 px-4 py-3">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#fbf9f3]/15 px-3.5 py-3 sm:px-4">
             <div className="flex items-center gap-2">
               <span
                 className={`h-2.5 w-2.5 rounded-full ${
@@ -979,7 +975,7 @@ export function FieldCaptureWorkspace({
       {/* Right 5 Columns: Archival Witness Intake Sheet */}
       <section
         aria-labelledby="dossier-intake-heading"
-        className="border-t-2 border-[#16241d] bg-[#fbf9f3] p-5 lg:col-span-5 lg:border-t-0 lg:border-l-2"
+        className="min-w-0 border-t-2 border-[#16241d] bg-[#fbf9f3] p-4 sm:p-5 lg:col-span-5 lg:border-t-0 lg:border-l-2"
       >
         <form
           onSubmit={handleCaptureAndSeal}

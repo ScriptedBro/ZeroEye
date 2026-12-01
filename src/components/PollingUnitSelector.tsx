@@ -124,7 +124,7 @@ export function PollingUnitSelector({
     meters >= 1000 ? `${(meters / 1000).toFixed(1)} km away` : `${meters} m away`;
 
   return (
-    <div className="space-y-2.5">
+    <div className="min-w-0 space-y-2.5">
       {/* One-tap GPS Nearest Polling Unit Auto-Detect */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs font-bold text-[#16241d]">
@@ -134,7 +134,7 @@ export function PollingUnitSelector({
           type="button"
           onClick={handleDetectNearest}
           disabled={isDetecting}
-          className="btn-tactile-paper flex min-h-10 items-center gap-1.5 px-3 py-1.5 text-xs disabled:opacity-60"
+          className="btn-tactile-paper flex min-h-10 w-full items-center justify-center gap-1.5 px-3 py-1.5 text-xs disabled:opacity-60 sm:w-auto"
         >
           <LocateFixed className="h-3.5 w-3.5 text-[#116a43]" aria-hidden="true" />
           <span>
@@ -196,8 +196,8 @@ export function PollingUnitSelector({
       )}
 
       {/* Cascading State -> LGA Row */}
-      <div className={`grid gap-2 ${compact ? "grid-cols-2" : "sm:grid-cols-2"}`}>
-        <div>
+      <div className={`grid min-w-0 gap-2 ${compact ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1 sm:grid-cols-2"}`}>
+        <div className="min-w-0">
           <label
             htmlFor={`${idPrefix}-state-select`}
             className="mb-1 block text-xs font-bold text-[#4a5b52]"
@@ -208,7 +208,7 @@ export function PollingUnitSelector({
             id={`${idPrefix}-state-select`}
             value={selectedState}
             onChange={(e) => handleStateChange(e.target.value)}
-            className="min-h-11 w-full border-2 border-[#16241d] bg-white px-3 py-2 text-xs font-semibold text-[#16241d]"
+            className="min-h-11 w-full min-w-0 max-w-full border-2 border-[#16241d] bg-white px-3 py-2 text-xs font-semibold text-[#16241d]"
           >
             <option value="ALL">All States (Nationwide)</option>
             {NIGERIAN_STATES.map((st) => (
@@ -219,7 +219,7 @@ export function PollingUnitSelector({
           </select>
         </div>
 
-        <div>
+        <div className="min-w-0">
           <label
             htmlFor={`${idPrefix}-lga-select`}
             className="mb-1 block text-xs font-bold text-[#4a5b52]"
@@ -231,7 +231,7 @@ export function PollingUnitSelector({
             value={selectedLga}
             onChange={(e) => handleLgaChange(e.target.value)}
             disabled={selectedState === "ALL"}
-            className="min-h-11 w-full border-2 border-[#16241d] bg-white px-3 py-2 text-xs font-semibold text-[#16241d] disabled:bg-[#f3eee2] disabled:text-[#4a5b52]"
+            className="min-h-11 w-full min-w-0 max-w-full border-2 border-[#16241d] bg-white px-3 py-2 text-xs font-semibold text-[#16241d] disabled:bg-[#f3eee2] disabled:text-[#4a5b52]"
           >
             <option value="ALL">
               {selectedState === "ALL"
@@ -248,7 +248,7 @@ export function PollingUnitSelector({
       </div>
 
       {/* Optional Quick Search */}
-      <div className="relative">
+      <div className="relative min-w-0">
         <Search
           className="pointer-events-none absolute top-3.5 left-3 h-3.5 w-3.5 text-[#4a5b52]"
           aria-hidden="true"
@@ -262,12 +262,12 @@ export function PollingUnitSelector({
           value={searchText}
           onChange={(e) => setSearchText(e.target.value)}
           placeholder="Search polling unit code, school, or ward…"
-          className="min-h-11 w-full border-2 border-[#16241d] bg-white py-2 pr-3 pl-8 text-xs text-[#16241d] placeholder-[#4a5b52]"
+          className="min-h-11 w-full min-w-0 border-2 border-[#16241d] bg-white py-2 pr-3 pl-8 text-xs text-[#16241d] placeholder-[#4a5b52]"
         />
       </div>
 
       {/* Filtered Polling Unit Dropdown */}
-      <div>
+      <div className="min-w-0">
         <label
           htmlFor={`${idPrefix}-registry-select`}
           className="mb-1 flex items-center justify-between text-xs font-bold text-[#4a5b52]"
@@ -289,7 +289,7 @@ export function PollingUnitSelector({
             const found = matchingUnits.find((p) => p.id === e.target.value);
             if (found) onSelectPu(found);
           }}
-          className="min-h-11 w-full border-2 border-[#16241d] bg-white px-3 py-2 text-xs font-semibold text-[#16241d]"
+          className="min-h-11 w-full min-w-0 max-w-full border-2 border-[#16241d] bg-white px-3 py-2 text-xs font-semibold text-[#16241d]"
         >
           {matchingUnits.length === 0 ? (
             <option value={selectedPu.id}>

@@ -17,7 +17,7 @@ export function Track5InsightsPanel() {
   } = track5Insights;
 
   return (
-    <div className="space-y-5">
+    <div className="min-w-0 space-y-5">
       <div className="artifact-sheet-flat flex flex-wrap items-center justify-between gap-3 p-4">
         <div>
           <p className="tabular-mono text-[11px] font-bold tracking-wider text-[#4a5b52] uppercase">
@@ -102,9 +102,9 @@ export function Track5InsightsPanel() {
         </div>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-12">
+      <div className="grid min-w-0 gap-5 lg:grid-cols-12">
         {/* Incident Category Severity Table */}
-        <section className="artifact-sheet-flat p-5 lg:col-span-6">
+        <section className="artifact-sheet-flat min-w-0 p-4 sm:p-5 lg:col-span-6">
           <h3 className="font-editorial text-lg font-bold text-[#16241d]">
             Incident Severity Profile (Track 5 Starter Pack, n = 400)
           </h3>
@@ -112,7 +112,7 @@ export function Track5InsightsPanel() {
             Ranked by mean severity (0–4) used to calibrate ZeroEye&apos;s ONNX
             triage prioritization queue.
           </p>
-          <div className="mt-3 overflow-x-auto border-2 border-[#16241d]">
+          <div className="mt-3 max-w-full overflow-x-auto border-2 border-[#16241d]">
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b-2 border-[#16241d] bg-[#f3eee2] text-[#16241d]">
@@ -155,7 +155,7 @@ export function Track5InsightsPanel() {
         </section>
 
         {/* Logistics Transit Delay Drivers (GradientBoostingRegressor) */}
-        <section className="artifact-sheet-flat p-5 lg:col-span-6">
+        <section className="artifact-sheet-flat min-w-0 p-4 sm:p-5 lg:col-span-6">
           <h3 className="font-editorial text-lg font-bold text-[#16241d]">
             Material Delivery Transit Delay Drivers ({logisticsModel.modelType})
           </h3>
@@ -169,11 +169,11 @@ export function Track5InsightsPanel() {
           <div className="mt-4 space-y-2.5">
             {logisticsModel.featureImportances.map((fi) => (
               <div key={fi.feature} className="space-y-1 text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="tabular-mono font-bold text-[#16241d]">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="tabular-mono truncate font-bold text-[#16241d]">
                     {fi.feature}
                   </span>
-                  <span className="tabular-mono font-semibold text-[#4a5b52]">
+                  <span className="tabular-mono shrink-0 font-semibold text-[#4a5b52]">
                     {(fi.importance * 100).toFixed(1)}%
                   </span>
                 </div>
@@ -189,7 +189,7 @@ export function Track5InsightsPanel() {
             ))}
           </div>
 
-          <div className="mt-4 grid grid-cols-2 gap-3 border-t-2 border-dashed border-[#16241d]/25 pt-4 text-xs">
+          <div className="mt-4 grid grid-cols-1 gap-3 border-t-2 border-dashed border-[#16241d]/25 pt-4 text-xs sm:grid-cols-2">
             {logisticsModel.bySettlement.map((s) => (
               <div
                 key={s.settlement}
@@ -211,12 +211,17 @@ export function Track5InsightsPanel() {
       </div>
 
       {/* State-Level Accessibility & Connectivity Gaps */}
-      <section className="artifact-sheet-flat p-5">
-        <h3 className="font-editorial text-lg font-bold text-[#16241d]">
-          State-Level Accessibility &amp; Low-Connectivity Gaps (k ≥{" "}
-          {privacySuppressionThresholdK} Aggregated)
-        </h3>
-        <div className="mt-3 overflow-x-auto border-2 border-[#16241d]">
+      <section className="artifact-sheet-flat min-w-0 p-4 sm:p-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h3 className="font-editorial text-lg font-bold text-[#16241d]">
+            State-Level Accessibility &amp; Low-Connectivity Gaps (k ≥{" "}
+            {privacySuppressionThresholdK} Aggregated)
+          </h3>
+          <span className="tabular-mono text-[11px] text-[#4a5b52] sm:hidden">
+            Swipe table →
+          </span>
+        </div>
+        <div className="mt-3 max-w-full overflow-x-auto border-2 border-[#16241d]">
           <table className="w-full text-left text-xs">
             <thead>
               <tr className="border-b-2 border-[#16241d] bg-[#f3eee2] text-[#16241d]">

@@ -24,6 +24,11 @@
   box-sizing: border-box;
 }
 
+html {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
 @media (pointer: fine) {
   html {
     overscroll-behavior: none;
@@ -41,6 +46,7 @@ body {
   font-size: 15px;
   line-height: 1.5;
   margin: 0;
+  max-width: 100%;
   overflow-x: clip;
   -webkit-tap-highlight-color: rgba(17, 106, 67, 0.14);
 }
@@ -221,13 +227,14 @@ select:not(:disabled) {
   transform: translate(-50%, -50%) rotate(-22deg);
   font-family: var(--font-archivo), "Archivo", sans-serif;
   font-weight: 800;
-  font-size: clamp(36px, 5vw, 62px);
-  letter-spacing: 0.1em;
+  font-size: clamp(28px, 8vw, 58px);
+  letter-spacing: 0.08em;
   color: transparent;
   -webkit-text-stroke: 2px rgba(22, 36, 29, 0.12);
   pointer-events: none;
   white-space: nowrap;
   user-select: none;
+  max-width: 100%;
 }
 
 /* Hand-Drawn Checkmark Checklist Form */
@@ -366,7 +373,7 @@ select:not(:disabled) {
 /* Single Orchestrated Hero Choreography (Accessible) */
 @media (prefers-reduced-motion: no-preference) {
   .hero-serial-type {
-    animation: type-serial 0.65s steps(14) 0.25s both;
+    animation: type-serial 0.45s steps(14) 0.15s both;
     overflow: hidden;
     display: inline-block;
     white-space: nowrap;
@@ -374,15 +381,15 @@ select:not(:disabled) {
   }
 
   .hero-sig-draw {
-    animation: write-sig 0.95s ease-out 0.9s both;
+    animation: write-sig 0.55s ease-out 0.55s both;
   }
 
   .hero-stamp-thump {
-    animation: stamp-thump 0.28s cubic-bezier(0.3, 1.6, 0.6, 1) 1.85s both;
+    animation: stamp-thump 0.25s cubic-bezier(0.3, 1.6, 0.6, 1) 1.05s both;
   }
 
   .hero-tag-slide {
-    animation: tag-slide 0.42s ease-out 2.2s both;
+    animation: tag-slide 0.35s ease-out 1.25s both;
   }
 
   @keyframes type-serial {

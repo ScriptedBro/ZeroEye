@@ -213,21 +213,21 @@ export function ObserverOnboardingModal({
       ref={dialogRef}
       id="observer-onboarding-dialog"
       aria-labelledby="onboarding-dialog-title"
-      className="m-auto w-full max-w-2xl border-2 border-[#16241d] bg-[#fbf9f3] p-0 text-[#16241d] shadow-[6px_6px_0_#16241d]"
+      className="m-auto w-[calc(100vw-1.5rem)] max-w-2xl max-h-[90dvh] border-2 border-[#16241d] bg-[#fbf9f3] p-0 text-[#16241d] shadow-[6px_6px_0_#16241d]"
     >
-      <div className="flex items-center justify-between gap-3 border-b-2 border-[#16241d] bg-[#f3eee2] px-5 py-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="tabular-mono border-2 border-[#16241d] bg-[#f1cf4a] px-2 py-0.5 text-xs font-bold text-[#16241d]">
+      <div className="flex items-start justify-between gap-3 border-b-2 border-[#16241d] bg-[#f3eee2] px-4 py-3.5 sm:px-5 sm:py-4">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="tabular-mono shrink-0 whitespace-nowrap border-2 border-[#16241d] bg-[#f1cf4a] px-2 py-0.5 text-[11px] font-bold text-[#16241d] sm:text-xs">
               STEP {step} OF 3
             </span>
-            <span className="tabular-mono text-xs font-semibold text-[#4a5b52] uppercase">
+            <span className="tabular-mono text-[11px] font-semibold text-[#4a5b52] uppercase sm:text-xs">
               Observer Pre-Flight Check
             </span>
           </div>
           <h2
             id="onboarding-dialog-title"
-            className="font-editorial mt-1 text-xl font-bold text-[#16241d]"
+            className="font-editorial mt-1 text-lg font-bold text-[#16241d] sm:text-xl"
           >
             {step === 1 && "Start Anonymously & Choose Polling Unit"}
             {step === 2 && "Check Camera, Location & Sensors"}
@@ -285,11 +285,11 @@ export function ObserverOnboardingModal({
               </div>
             ) : (
               <div className="border-2 border-[#16241d] bg-[#f3eee2] p-4">
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
                   <div className="text-sm font-bold text-[#16241d]">
                     Choose Observer Mode
                   </div>
-                  <div className="inline-flex border-2 border-[#16241d] bg-[#fbf9f3] p-0.5">
+                  <div className="grid w-full grid-cols-2 border-2 border-[#16241d] bg-[#fbf9f3] p-0.5 sm:inline-flex sm:w-auto">
                     <button
                       type="button"
                       onClick={() => {

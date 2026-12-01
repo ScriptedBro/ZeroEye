@@ -74,7 +74,7 @@ export function LimitationsModal({ isOpen, onClose }: LimitationsModalProps) {
       id="limitations-dialog"
       aria-labelledby="limitations-dialog-title"
       {...({ closedby: "any" } as React.DialogHTMLAttributes<HTMLDialogElement>)}
-      className="m-auto w-full max-w-3xl border-2 border-[#16241d] bg-[#fbf9f3] p-0 text-[#16241d] shadow-[6px_6px_0_#16241d]"
+      className="m-auto w-[calc(100vw-1.5rem)] max-w-3xl max-h-[90dvh] border-2 border-[#16241d] bg-[#fbf9f3] p-0 text-[#16241d] shadow-[6px_6px_0_#16241d]"
     >
       <div className="flex items-center justify-between gap-3 border-b-2 border-[#16241d] bg-[#f3eee2] px-6 py-4">
         <div>

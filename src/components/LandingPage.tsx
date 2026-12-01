@@ -8,10 +8,12 @@ import {
   Camera,
   FileCheck2,
   Info,
+  Menu,
   Plus,
   Radio,
   Shield,
   Users,
+  X,
 } from "lucide-react";
 
 const WORKFLOW_STEPS = [
@@ -81,24 +83,25 @@ const FAQ_ITEMS = [
 
 export function LandingPage() {
   const [isLimitationsOpen, setIsLimitationsOpen] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   return (
-    <div className="flex min-h-dvh flex-col text-[#16241d]">
-      {/* Archival Masthead */}
+    <div className="flex min-h-dvh flex-col overflow-x-clip text-[#16241d]">
+      {/* Archival Masthead — Single Row on Mobile with Accessible Drawer */}
       <header className="sticky top-0 z-30 border-b-2 border-[#16241d] bg-[#fbf9f3]">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <Link href="/" className="flex items-center gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center border-2 border-[#16241d] bg-[#16241d] text-[#f1cf4a] shadow-[3px_3px_0_#116a43]">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3.5 py-2.5 sm:px-6 sm:py-3">
+          <Link href="/" className="flex min-w-0 items-center gap-2.5">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center border-2 border-[#16241d] bg-[#16241d] text-[#f1cf4a] shadow-[3px_3px_0_#116a43] sm:h-11 sm:w-11">
               <Shield className="h-5 w-5" aria-hidden="true" />
             </div>
-            <div className="leading-tight">
+            <div className="min-w-0 leading-tight">
               <span
                 translate="no"
-                className="font-editorial block text-xl font-bold tracking-tight text-[#16241d]"
+                className="font-editorial block text-lg font-bold tracking-tight text-[#16241d] sm:text-xl"
               >
                 ZeroEye
               </span>
-              <span className="tabular-mono block text-[11px] font-medium text-[#4a5b52]">
+              <span className="tabular-mono hidden truncate text-[11px] font-medium text-[#4a5b52] sm:block">
                 POLLING-UNIT WITNESS LEDGER
               </span>
             </div>
@@ -134,37 +137,104 @@ export function LandingPage() {
             </a>
           </nav>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
               onClick={() => setIsLimitationsOpen(true)}
-              className="btn-tactile-paper flex min-h-11 items-center gap-1.5 px-3 py-2 text-xs sm:text-sm"
+              aria-label="System Boundaries"
+              className="btn-tactile-paper hidden min-h-11 items-center gap-1.5 px-3 py-2 text-xs sm:flex sm:text-sm"
             >
               <Info className="h-4 w-4 text-[#116a43]" aria-hidden="true" />
-              <span className="hidden sm:inline">Boundaries</span>
+              <span>Boundaries</span>
             </button>
             <Link
               href="/workbench?view=capture&onboard=1"
-              className="btn-tactile-primary flex min-h-11 items-center gap-1.5 px-4 py-2 text-xs sm:text-sm"
+              className="btn-tactile-primary flex min-h-11 items-center gap-1.5 px-3 py-2 text-xs whitespace-nowrap sm:px-4 sm:text-sm"
             >
-              <Camera className="h-4 w-4" aria-hidden="true" />
-              <span>Start Observing</span>
+              <Camera className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>Observe</span>
+              <span className="hidden sm:inline">Now</span>
             </Link>
+            <button
+              type="button"
+              onClick={() => setIsMobileMenuOpen((prev) => !prev)}
+              aria-expanded={isMobileMenuOpen}
+              aria-controls="mobile-nav-drawer"
+              aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
+              className="btn-tactile-paper flex min-h-11 min-w-11 items-center justify-center md:hidden"
+            >
+              {isMobileMenuOpen ? (
+                <X className="h-5 w-5" aria-hidden="true" />
+              ) : (
+                <Menu className="h-5 w-5" aria-hidden="true" />
+              )}
+            </button>
           </div>
         </div>
+
+        {/* Mobile Navigation Drawer */}
+        {isMobileMenuOpen && (
+          <nav
+            id="mobile-nav-drawer"
+            aria-label="Mobile navigation"
+            className="border-t-2 border-[#16241d] bg-[#f3eee2] px-4 py-3 md:hidden"
+          >
+            <div className="flex flex-col divide-y divide-[#16241d]/15 text-sm font-bold text-[#16241d]">
+              <a
+                href="#how-it-works"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="flex min-h-11 items-center py-2 hover:text-[#116a43]"
+              >
+                How it works
+              </a>
+              <a
+                href="#safeguards"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="flex min-h-11 items-center py-2 hover:text-[#116a43]"
+              >
+                Field safeguards
+              </a>
+              <a
+                href="#portals"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="flex min-h-11 items-center py-2 hover:text-[#116a43]"
+              >
+                Workspaces
+              </a>
+              <a
+                href="#faq"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="flex min-h-11 items-center py-2 hover:text-[#116a43]"
+              >
+                FAQ
+              </a>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsMobileMenuOpen(false);
+                  setIsLimitationsOpen(true);
+                }}
+                className="flex min-h-11 items-center gap-2 py-2 text-left text-[#116a43]"
+              >
+                <Info className="h-4 w-4" aria-hidden="true" />
+                <span>System Boundaries</span>
+              </button>
+            </div>
+          </nav>
+        )}
       </header>
 
       <main id="main-workspace" className="flex-1">
         {/* Hero: Asymmetric Editorial Copy + Tilted Perforated Witness Dispatch Slip */}
-        <section className="border-b-2 border-[#16241d]">
-          <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:py-16">
+        <section className="overflow-x-clip border-b-2 border-[#16241d]">
+          <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-8 sm:px-6 sm:py-12 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10 lg:py-16">
             {/* Left Column: Plain-English Thesis & Actions */}
-            <div className="space-y-6">
-              <h1 className="font-editorial max-w-[15ch] text-4xl leading-[1.04] font-bold text-[#16241d] sm:text-5xl lg:text-[3.5rem]">
+            <div className="min-w-0 space-y-5 sm:space-y-6">
+              <h1 className="font-editorial max-w-[15ch] text-[2.15rem] leading-[1.06] font-bold text-[#16241d] sm:text-5xl lg:text-[3.5rem]">
                 Tamper-evident election reports that work without internet.
               </h1>
 
-              <p className="max-w-xl text-base leading-relaxed text-[#4a5b52] sm:text-lg">
+              <p className="max-w-xl text-sm leading-relaxed text-[#4a5b52] sm:text-lg">
                 Built for field observers across Nigeria&apos;s 36 states and
                 FCT, where 41.8% of polling units face weak or zero mobile
                 broadband. Blur bystander faces offline, prove polling-unit
@@ -172,22 +242,22 @@ export function LandingPage() {
                 160-character SMS.
               </p>
 
-              <div className="flex flex-wrap items-center gap-3.5 pt-1">
+              <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3.5">
                 <Link
                   href="/workbench?view=capture&onboard=1"
-                  className="btn-tactile-primary flex min-h-12 items-center gap-2 px-5 py-3 text-sm sm:text-base"
+                  className="btn-tactile-primary flex min-h-12 w-full items-center justify-center gap-2 px-5 py-3 text-sm sm:w-auto sm:text-base"
                 >
-                  <Camera className="h-4 w-4" aria-hidden="true" />
+                  <Camera className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>Start Field Observation</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
                 </Link>
 
                 <Link
                   href="/verifier"
-                  className="btn-tactile-paper flex min-h-12 items-center gap-2 px-5 py-3 text-sm sm:text-base"
+                  className="btn-tactile-paper flex min-h-12 w-full items-center justify-center gap-2 px-5 py-3 text-sm sm:w-auto sm:text-base"
                 >
                   <FileCheck2
-                    className="h-4 w-4 text-[#116a43]"
+                    className="h-4 w-4 shrink-0 text-[#116a43]"
                     aria-hidden="true"
                   />
                   <span>Verify a Dossier</span>
@@ -195,28 +265,28 @@ export function LandingPage() {
               </div>
 
               {/* Compact Tabular Field Spec Ledger */}
-              <dl className="grid grid-cols-2 gap-x-6 gap-y-4 border-t-2 border-dashed border-[#16241d]/30 pt-5 sm:grid-cols-3">
-                <div>
-                  <dt className="tabular-mono text-xs font-medium text-[#4a5b52]">
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-4 border-t-2 border-dashed border-[#16241d]/30 pt-5 sm:grid-cols-3 sm:gap-x-6">
+                <div className="min-w-0">
+                  <dt className="tabular-mono text-[11px] font-medium text-[#4a5b52] sm:text-xs">
                     Identity collected
                   </dt>
-                  <dd className="mt-0.5 text-sm font-bold text-[#16241d]">
+                  <dd className="mt-0.5 text-xs font-bold text-[#16241d] sm:text-sm">
                     None (anonymous key)
                   </dd>
                 </div>
-                <div>
-                  <dt className="tabular-mono text-xs font-medium text-[#4a5b52]">
+                <div className="min-w-0">
+                  <dt className="tabular-mono text-[11px] font-medium text-[#4a5b52] sm:text-xs">
                     Publication gate
                   </dt>
-                  <dd className="mt-0.5 text-sm font-bold text-[#16241d]">
+                  <dd className="mt-0.5 text-xs font-bold text-[#16241d] sm:text-sm">
                     2-of-2 CSO signatures
                   </dd>
                 </div>
-                <div className="col-span-2 sm:col-span-1">
-                  <dt className="tabular-mono text-xs font-medium text-[#4a5b52]">
+                <div className="col-span-2 min-w-0 sm:col-span-1">
+                  <dt className="tabular-mono text-[11px] font-medium text-[#4a5b52] sm:text-xs">
                     Field languages
                   </dt>
-                  <dd className="mt-0.5 text-sm font-bold text-[#16241d]">
+                  <dd className="mt-0.5 text-xs font-bold text-[#16241d] sm:text-sm">
                     EN, Pidgin, HA, YO, IG
                   </dd>
                 </div>
@@ -224,39 +294,41 @@ export function LandingPage() {
             </div>
 
             {/* Right Column: Centerpiece Perforated Witness Dispatch Slip */}
-            <div className="relative pt-4 pb-6 lg:pl-4">
+            <div className="relative min-w-0 pt-3 pb-7 lg:pl-4">
               <article
                 aria-label="Specimen polling unit witness dispatch slip"
-                className="artifact-slip relative overflow-visible p-5 sm:p-6 lg:rotate-[1.4deg]"
+                className="artifact-slip relative p-4 sm:p-6 lg:rotate-[1.4deg]"
               >
-                <span className="specimen-watermark" aria-hidden="true">
-                  SPECIMEN
-                </span>
+                <div className="pointer-events-none absolute inset-0 overflow-hidden">
+                  <span className="specimen-watermark" aria-hidden="true">
+                    SPECIMEN
+                  </span>
+                </div>
 
                 {/* Slip Masthead */}
                 <div className="relative z-10 flex flex-wrap items-start justify-between gap-2 border-b-2 border-[#16241d] pb-3">
-                  <div>
-                    <p className="tabular-mono text-[11px] font-semibold tracking-wider text-[#4a5b52] uppercase">
+                  <div className="min-w-0">
+                    <p className="tabular-mono text-[10px] font-semibold tracking-wider text-[#4a5b52] uppercase sm:text-[11px]">
                       Form ZE-01 · Witness Dispatch
                     </p>
-                    <p className="font-editorial text-lg font-bold text-[#16241d]">
+                    <p className="font-editorial text-base font-bold text-[#16241d] sm:text-lg">
                       Civic Observation Receipt
                     </p>
                   </div>
-                  <div className="text-right">
-                    <span className="tabular-mono block text-[11px] text-[#4a5b52]">
+                  <div className="sm:text-right">
+                    <span className="tabular-mono block text-[10px] text-[#4a5b52] sm:text-[11px]">
                       DISPATCH NO.
                     </span>
-                    <span className="tabular-mono hero-serial-type text-sm font-bold text-[#16241d]">
+                    <span className="tabular-mono hero-serial-type text-xs font-bold text-[#16241d] sm:text-sm">
                       ZE-24-08-0041
                     </span>
                   </div>
                 </div>
 
                 {/* Structured Archival Ledger Fields */}
-                <dl className="relative z-10 mt-4 divide-y divide-dashed divide-[#16241d]/25 text-xs sm:text-sm">
-                  <div className="flex flex-wrap items-baseline justify-between gap-2 py-2">
-                    <dt className="tabular-mono text-xs text-[#4a5b52]">
+                <dl className="relative z-10 mt-3 divide-y divide-dashed divide-[#16241d]/25 text-xs sm:mt-4 sm:text-sm">
+                  <div className="flex flex-col gap-0.5 py-2 sm:flex-row sm:items-baseline sm:justify-between sm:gap-2">
+                    <dt className="tabular-mono text-[11px] text-[#4a5b52] sm:text-xs">
                       POLLING UNIT
                     </dt>
                     <dd className="font-semibold text-[#16241d]">
@@ -264,8 +336,8 @@ export function LandingPage() {
                     </dd>
                   </div>
 
-                  <div className="flex flex-wrap items-baseline justify-between gap-2 py-2">
-                    <dt className="tabular-mono text-xs text-[#4a5b52]">
+                  <div className="flex flex-col gap-0.5 py-2 sm:flex-row sm:items-baseline sm:justify-between sm:gap-2">
+                    <dt className="tabular-mono text-[11px] text-[#4a5b52] sm:text-xs">
                       OBSERVATION
                     </dt>
                     <dd className="font-semibold text-[#16241d]">
@@ -273,8 +345,8 @@ export function LandingPage() {
                     </dd>
                   </div>
 
-                  <div className="flex flex-wrap items-baseline justify-between gap-2 py-2">
-                    <dt className="tabular-mono text-xs text-[#4a5b52]">
+                  <div className="flex flex-col gap-0.5 py-2 sm:flex-row sm:items-baseline sm:justify-between sm:gap-2">
+                    <dt className="tabular-mono text-[11px] text-[#4a5b52] sm:text-xs">
                       PRIVACY MASK
                     </dt>
                     <dd className="tabular-mono font-semibold text-[#116a43]">
@@ -282,8 +354,8 @@ export function LandingPage() {
                     </dd>
                   </div>
 
-                  <div className="flex flex-wrap items-baseline justify-between gap-2 py-2">
-                    <dt className="tabular-mono text-xs text-[#4a5b52]">
+                  <div className="flex flex-col gap-0.5 py-2 sm:flex-row sm:items-baseline sm:justify-between sm:gap-2">
+                    <dt className="tabular-mono text-[11px] text-[#4a5b52] sm:text-xs">
                       GPS EXPORTED
                     </dt>
                     <dd className="tabular-mono font-semibold text-[#16241d]">
@@ -291,8 +363,8 @@ export function LandingPage() {
                     </dd>
                   </div>
 
-                  <div className="flex flex-wrap items-baseline justify-between gap-2 py-2">
-                    <dt className="tabular-mono text-xs text-[#4a5b52]">
+                  <div className="flex flex-col gap-0.5 py-2 sm:flex-row sm:items-baseline sm:justify-between sm:gap-2">
+                    <dt className="tabular-mono text-[11px] text-[#4a5b52] sm:text-xs">
                       8-LEAF MERKLE
                     </dt>
                     <dd className="tabular-mono text-xs font-semibold text-[#16241d]">
@@ -302,9 +374,9 @@ export function LandingPage() {
                 </dl>
 
                 {/* Handwritten Dual-Supervisor Signatures + Weathered Stamp */}
-                <div className="relative z-10 mt-4 flex flex-wrap items-end justify-between gap-4 border-t-2 border-[#16241d] pt-3.5">
-                  <div className="min-w-[160px]">
-                    <span className="tabular-mono block text-[11px] text-[#4a5b52]">
+                <div className="relative z-10 mt-4 flex flex-wrap items-end justify-between gap-3 border-t-2 border-[#16241d] pt-3.5">
+                  <div className="min-w-0">
+                    <span className="tabular-mono block text-[10px] text-[#4a5b52] sm:text-[11px]">
                       CO-SIGNED (2 OF 2 CSO)
                     </span>
                     <p className="font-hand hero-sig-draw text-2xl leading-none font-bold text-[#16241d]">
@@ -313,7 +385,7 @@ export function LandingPage() {
                   </div>
 
                   <div
-                    className="rubber-stamp rubber-stamp-verified hero-stamp-thump text-xs sm:text-sm"
+                    className="rubber-stamp rubber-stamp-verified hero-stamp-thump shrink-0 text-[11px] sm:text-sm"
                     aria-label="Verified 2 of 2 stamp"
                   >
                     VERIFIED · 2/2
@@ -321,22 +393,22 @@ export function LandingPage() {
                 </div>
 
                 {/* SMS Anchor Strip */}
-                <div className="relative z-10 mt-4 flex items-center justify-between gap-2 bg-[#16241d] px-3 py-2 text-[#fbf9f3]">
-                  <span className="tabular-mono flex items-center gap-1.5 text-[11px]">
+                <div className="relative z-10 mt-4 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 bg-[#16241d] px-3 py-2 text-[#fbf9f3]">
+                  <span className="tabular-mono flex min-w-0 items-center gap-1.5 text-[10px] break-all sm:text-[11px]">
                     <Radio
-                      className="h-3.5 w-3.5 text-[#f1cf4a]"
+                      className="h-3.5 w-3.5 shrink-0 text-[#f1cf4a]"
                       aria-hidden="true"
                     />
                     <span>ZE:v1:240809004:9F4AC218:BVAS</span>
                   </span>
-                  <span className="tabular-mono text-[11px] font-semibold text-[#f1cf4a]">
+                  <span className="tabular-mono shrink-0 text-[10px] font-semibold whitespace-nowrap text-[#f1cf4a] sm:text-[11px]">
                     160-CHAR SMS
                   </span>
                 </div>
 
-                {/* Sliding Canary Priority Tag */}
-                <div className="hero-tag-slide absolute -right-2 -bottom-5 z-20 border-2 border-[#16241d] bg-[#f1cf4a] px-3 py-1.5 shadow-[3px_3px_0_#16241d] sm:-right-4">
-                  <span className="tabular-mono text-xs font-bold text-[#16241d]">
+                {/* Sliding Canary Priority Tag — stays flush inside mobile viewport */}
+                <div className="hero-tag-slide absolute right-2 -bottom-4 z-20 border-2 border-[#16241d] bg-[#f1cf4a] px-2.5 py-1 shadow-[3px_3px_0_#16241d] sm:-right-3 sm:-bottom-5 sm:px-3 sm:py-1.5">
+                  <span className="tabular-mono text-[11px] font-bold text-[#16241d] sm:text-xs">
                     SEV 3.1/4 · RECEIPT LOCKED
                   </span>
                 </div>
@@ -348,30 +420,30 @@ export function LandingPage() {
         {/* Section 2: Cyclic 4-Step Dashed Workflow Loop (Track 5E Return Loop) */}
         <section
           id="how-it-works"
-          className="border-b-2 border-[#16241d] bg-[#fbf9f3] py-14"
+          className="border-b-2 border-[#16241d] bg-[#fbf9f3] py-10 sm:py-14"
         >
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <div className="max-w-2xl">
-              <h2 className="font-editorial text-3xl font-bold text-[#16241d] sm:text-4xl">
+              <h2 className="font-editorial text-2xl font-bold text-[#16241d] sm:text-4xl">
                 From polling unit to verified receipt in four steps
               </h2>
-              <p className="mt-2 text-base text-[#4a5b52]">
+              <p className="mt-2 text-sm text-[#4a5b52] sm:text-base">
                 Designed for bright daylight, low-end Android handsets, and
                 closing the feedback loop so observers always see how their
                 report was handled.
               </p>
             </div>
 
-            <ol className="workflow-loop mt-10">
+            <ol className="workflow-loop mt-8 sm:mt-10">
               {WORKFLOW_STEPS.map((step) => (
-                <li key={step.num} className="flex flex-col">
+                <li key={step.num} className="flex min-w-0 flex-col">
                   <div className="relative z-10 inline-flex h-10 w-10 items-center justify-center border-2 border-[#16241d] bg-[#f1cf4a] text-sm font-bold text-[#16241d] shadow-[3px_3px_0_#16241d]">
                     <span className="tabular-mono">{step.num}</span>
                   </div>
-                  <h3 className="font-editorial mt-4 text-xl font-bold text-[#16241d]">
+                  <h3 className="font-editorial mt-3.5 text-lg font-bold text-[#16241d] sm:mt-4 sm:text-xl">
                     {step.title}
                   </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-[#4a5b52]">
+                  <p className="mt-1.5 text-sm leading-relaxed text-[#4a5b52]">
                     {step.body}
                   </p>
                 </li>
@@ -380,7 +452,7 @@ export function LandingPage() {
 
             {/* Dashed Return Bracket Encoding Track 5E Feedback Loop */}
             <div className="workflow-loop-return" aria-hidden="true" />
-            <p className="tabular-mono mt-3 text-xs font-semibold text-[#116a43] lg:pl-6">
+            <p className="tabular-mono mt-4 border-l-2 border-dashed border-[#116a43] pl-3 text-xs font-semibold text-[#116a43] lg:mt-3 lg:border-l-0 lg:pl-6">
               ↑ Track 5E Receipt Loop: Handling status (Received → Under Review
               → Verified / Escalated) returns to the observer&apos;s Saved
               Reports outbox.
@@ -389,13 +461,16 @@ export function LandingPage() {
         </section>
 
         {/* Section 3: Ruled-Paper Field Safeguards Checklist Sheet */}
-        <section id="safeguards" className="border-b-2 border-[#16241d] py-14">
+        <section
+          id="safeguards"
+          className="border-b-2 border-[#16241d] py-10 sm:py-14"
+        >
           <div className="mx-auto grid max-w-6xl items-start gap-8 px-4 sm:px-6 lg:grid-cols-[0.9fr_1.1fr]">
-            <div className="space-y-4">
-              <h2 className="font-editorial text-3xl font-bold text-[#16241d] sm:text-4xl">
+            <div className="min-w-0 space-y-4">
+              <h2 className="font-editorial text-2xl font-bold text-[#16241d] sm:text-4xl">
                 Civic accountability, never automated adjudication
               </h2>
-              <p className="text-base leading-relaxed text-[#4a5b52]">
+              <p className="text-sm leading-relaxed text-[#4a5b52] sm:text-base">
                 Every safeguard is built directly into the handset and ledger
                 protocol—protecting volunteer safety while keeping independent
                 human verification in charge.
@@ -430,7 +505,7 @@ export function LandingPage() {
               <button
                 type="button"
                 onClick={() => setIsLimitationsOpen(true)}
-                className="btn-tactile-paper inline-flex min-h-11 items-center gap-2 px-4 py-2.5 text-sm"
+                className="btn-tactile-paper inline-flex min-h-11 w-full items-center justify-center gap-2 px-4 py-2.5 text-sm sm:w-auto"
               >
                 <Info className="h-4 w-4 text-[#116a43]" aria-hidden="true" />
                 <span>Read Full System Boundaries</span>
@@ -438,12 +513,12 @@ export function LandingPage() {
             </div>
 
             {/* Ruled Paper Checklist Artifact */}
-            <div className="artifact-sheet ruled-paper p-5 sm:p-7">
-              <div className="flex items-center justify-between gap-2 border-b-2 border-[#16241d] pb-3">
-                <span className="tabular-mono text-xs font-bold tracking-wide text-[#16241d] uppercase">
+            <div className="artifact-sheet ruled-paper min-w-0 p-4 sm:p-7">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#16241d] pb-3">
+                <span className="tabular-mono text-[11px] font-bold tracking-wide text-[#16241d] uppercase sm:text-xs">
                   FIELD PROTOCOL CHECKLIST · ELECTORAL ACT 2022
                 </span>
-                <span className="rubber-stamp rubber-stamp-verified text-[11px]">
+                <span className="rubber-stamp rubber-stamp-verified shrink-0 text-[10px] sm:text-[11px]">
                   ACTIVE
                 </span>
               </div>
@@ -451,7 +526,7 @@ export function LandingPage() {
               <ul className="artifact-checklist mt-4 divide-y divide-[#16241d]/12">
                 {SAFEGUARD_ITEMS.map((item) => (
                   <li key={item.title}>
-                    <div>
+                    <div className="min-w-0">
                       <h3 className="text-sm font-bold text-[#16241d] sm:text-base">
                         {item.title}
                       </h3>
@@ -469,22 +544,22 @@ export function LandingPage() {
         {/* Section 4: Rising-Height Workspace Escalation Ladder */}
         <section
           id="portals"
-          className="border-b-2 border-[#16241d] bg-[#fbf9f3] py-14"
+          className="border-b-2 border-[#16241d] bg-[#fbf9f3] py-10 sm:py-14"
         >
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <div className="max-w-2xl">
-              <h2 className="font-editorial text-3xl font-bold text-[#16241d] sm:text-4xl">
+              <h2 className="font-editorial text-2xl font-bold text-[#16241d] sm:text-4xl">
                 Three workspaces, separated by mandate
               </h2>
-              <p className="mt-2 text-base text-[#4a5b52]">
+              <p className="mt-2 text-sm text-[#4a5b52] sm:text-base">
                 Observers, independent auditors, and CSO supervisors each work
                 in a focused desk tailored to their exact role.
               </p>
             </div>
 
-            <div className="workspace-ladder mt-10">
+            <div className="workspace-ladder mt-8 sm:mt-10">
               {/* Rung 1: Field Observer App */}
-              <div className="artifact-sheet-flat ladder-rung-1 flex flex-col justify-between bg-[#fbf9f3] p-6">
+              <div className="artifact-sheet-flat ladder-rung-1 flex min-w-0 flex-col justify-between bg-[#fbf9f3] p-5 sm:p-6">
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="tabular-mono text-xs font-bold text-[#4a5b52]">
@@ -495,7 +570,7 @@ export function LandingPage() {
                       aria-hidden="true"
                     />
                   </div>
-                  <h3 className="font-editorial mt-3 text-2xl font-bold text-[#16241d]">
+                  <h3 className="font-editorial mt-3 text-xl font-bold text-[#16241d] sm:text-2xl">
                     Field Observer Capture
                   </h3>
                   <p className="mt-2 text-sm leading-relaxed text-[#4a5b52]">
@@ -515,7 +590,7 @@ export function LandingPage() {
               </div>
 
               {/* Rung 2: Forensic Verifier */}
-              <div className="artifact-sheet-flat ladder-rung-2 flex flex-col justify-between bg-[#f3eee2] p-6">
+              <div className="artifact-sheet-flat ladder-rung-2 flex min-w-0 flex-col justify-between bg-[#f3eee2] p-5 sm:p-6">
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="tabular-mono text-xs font-bold text-[#4a5b52]">
@@ -526,7 +601,7 @@ export function LandingPage() {
                       aria-hidden="true"
                     />
                   </div>
-                  <h3 className="font-editorial mt-3 text-2xl font-bold text-[#16241d]">
+                  <h3 className="font-editorial mt-3 text-xl font-bold text-[#16241d] sm:text-2xl">
                     Independent Forensic Verifier
                   </h3>
                   <p className="mt-2 text-sm leading-relaxed text-[#4a5b52]">
@@ -549,7 +624,7 @@ export function LandingPage() {
               </div>
 
               {/* Rung 3: CSO Situation Room (Tallest, Escalated) */}
-              <div className="artifact-sheet-flat ladder-rung-3 flex flex-col justify-between bg-[#fbf9f3] p-6">
+              <div className="artifact-sheet-flat ladder-rung-3 flex min-w-0 flex-col justify-between bg-[#fbf9f3] p-5 sm:p-6">
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="tabular-mono text-xs font-bold text-[#116a43]">
@@ -560,7 +635,7 @@ export function LandingPage() {
                       aria-hidden="true"
                     />
                   </div>
-                  <h3 className="font-editorial mt-3 text-2xl font-bold text-[#16241d]">
+                  <h3 className="font-editorial mt-3 text-xl font-bold text-[#16241d] sm:text-2xl">
                     CSO Situation Room
                   </h3>
                   <p className="mt-2 text-sm leading-relaxed text-[#4a5b52]">
@@ -588,23 +663,23 @@ export function LandingPage() {
         </section>
 
         {/* Section 5: Native <details> FAQ & System Boundaries */}
-        <section id="faq" className="py-14">
+        <section id="faq" className="py-10 sm:py-14">
           <div className="mx-auto max-w-4xl px-4 sm:px-6">
-            <h2 className="font-editorial text-3xl font-bold text-[#16241d] sm:text-4xl">
+            <h2 className="font-editorial text-2xl font-bold text-[#16241d] sm:text-4xl">
               Straight answers on privacy and limits
             </h2>
-            <p className="mt-2 text-base text-[#4a5b52]">
+            <p className="mt-2 text-sm text-[#4a5b52] sm:text-base">
               What ZeroEye verifies, what stays on your handset, and what
               requires human judgment.
             </p>
 
-            <div className="mt-8 border-t-2 border-[#16241d]">
+            <div className="mt-6 border-t-2 border-[#16241d] sm:mt-8">
               {FAQ_ITEMS.map((item) => (
                 <details
                   key={item.q}
-                  className="artifact-faq border-b-2 border-[#16241d] bg-[#fbf9f3]/80 px-4 py-4 sm:px-5"
+                  className="artifact-faq border-b-2 border-[#16241d] bg-[#fbf9f3]/80 px-4 py-3.5 sm:px-5 sm:py-4"
                 >
-                  <summary className="flex min-h-11 items-center justify-between gap-4 text-left text-base font-bold text-[#16241d]">
+                  <summary className="flex min-h-11 items-center justify-between gap-4 text-left text-sm font-bold text-[#16241d] sm:text-base">
                     <span>{item.q}</span>
                     <Plus
                       className="faq-plus h-5 w-5 shrink-0 text-[#16241d]"
@@ -631,7 +706,7 @@ export function LandingPage() {
             — Independent civic observation ledger. Synthetic &amp; public
             geo-boundary dataset only.
           </div>
-          <div className="flex items-center gap-5">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
             <button
               type="button"
               onClick={() => setIsLimitationsOpen(true)}

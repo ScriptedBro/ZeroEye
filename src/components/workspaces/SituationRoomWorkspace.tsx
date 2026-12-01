@@ -383,32 +383,32 @@ export function SituationRoomWorkspace({
   };
 
   return (
-    <div className="space-y-5">
+    <div className="min-w-0 space-y-5">
       {/* Situation Room Sub-Navigation: Live Ledger vs Track 5 Analytics */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="inline-flex border-2 border-[#16241d] bg-[#f3eee2] p-1">
+        <div className="grid w-full grid-cols-1 gap-1 border-2 border-[#16241d] bg-[#f3eee2] p-1 sm:inline-flex sm:w-auto">
           <button
             type="button"
             onClick={() => setSubView("ledger")}
-            className={`flex min-h-10 items-center gap-1.5 px-3.5 py-2 text-xs font-bold transition-colors ${
+            className={`flex min-h-10 items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-bold transition-colors ${
               subView === "ledger"
                 ? "border-2 border-[#16241d] bg-[#f1cf4a] text-[#16241d] shadow-[2px_2px_0_#16241d]"
                 : "border-2 border-transparent text-[#4a5b52] hover:bg-[#fbf9f3] hover:text-[#16241d]"
             }`}
           >
-            <Layers className="h-4 w-4" aria-hidden="true" />
+            <Layers className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>Severity-Ranked Triage Ledger ({dossiers.length})</span>
           </button>
           <button
             type="button"
             onClick={() => setSubView("insights")}
-            className={`flex min-h-10 items-center gap-1.5 px-3.5 py-2 text-xs font-bold transition-colors ${
+            className={`flex min-h-10 items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-bold transition-colors ${
               subView === "insights"
                 ? "border-2 border-[#16241d] bg-[#f1cf4a] text-[#16241d] shadow-[2px_2px_0_#16241d]"
                 : "border-2 border-transparent text-[#4a5b52] hover:bg-[#fbf9f3] hover:text-[#16241d]"
             }`}
           >
-            <BarChart3 className="h-4 w-4" aria-hidden="true" />
+            <BarChart3 className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>Track 5 Logistics &amp; Accessibility Insights</span>
           </button>
         </div>
@@ -481,14 +481,14 @@ export function SituationRoomWorkspace({
             </div>
           </div>
 
-          <div className="grid gap-5 lg:grid-cols-12">
+          <div className="grid min-w-0 gap-5 lg:grid-cols-12">
             {/* Left 7 Columns: Severity-Ranked Ledger */}
             <section
               aria-labelledby="ledger-heading"
-              className="flex flex-col gap-3 lg:col-span-7"
+              className="flex min-w-0 flex-col gap-3 lg:col-span-7"
             >
               <div className="artifact-sheet-flat flex flex-wrap items-center justify-between gap-3 p-4">
-                <div>
+                <div className="min-w-0">
                   <h1
                     id="ledger-heading"
                     className="font-editorial text-xl font-bold text-[#16241d]"
@@ -501,8 +501,8 @@ export function SituationRoomWorkspace({
                   </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  <div className="relative">
+                <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
+                  <div className="relative w-full sm:w-auto">
                     <Search
                       className="pointer-events-none absolute top-3.5 left-2.5 h-3.5 w-3.5 text-[#4a5b52]"
                       aria-hidden="true"
@@ -516,19 +516,19 @@ export function SituationRoomWorkspace({
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="Filter PU code or note…"
-                      className="min-h-11 border-2 border-[#16241d] bg-white py-2 pr-3 pl-8 text-xs text-[#16241d] placeholder-[#4a5b52]"
+                      className="min-h-11 w-full border-2 border-[#16241d] bg-white py-2 pr-3 pl-8 text-xs text-[#16241d] placeholder-[#4a5b52] sm:w-auto"
                     />
                   </div>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex w-full items-center gap-1.5 sm:w-auto">
                     <SlidersHorizontal
-                      className="h-3.5 w-3.5 text-[#4a5b52]"
+                      className="h-3.5 w-3.5 shrink-0 text-[#4a5b52]"
                       aria-hidden="true"
                     />
                     <select
                       aria-label="Filter by Electoral Act classification"
                       value={categoryFilter}
                       onChange={(e) => setCategoryFilter(e.target.value)}
-                      className="min-h-11 border-2 border-[#16241d] bg-white px-3 py-2 text-xs font-bold text-[#16241d]"
+                      className="min-h-11 w-full min-w-0 border-2 border-[#16241d] bg-white px-3 py-2 text-xs font-bold text-[#16241d] sm:w-auto"
                     >
                       <option value="ALL">All Classifications</option>
                       {Object.entries(ELECTORAL_ACT_TAXONOMY).map(([k, v]) => (
@@ -714,7 +714,7 @@ export function SituationRoomWorkspace({
             {/* Right 5 Columns: Selected Dossier Archival Folder & Dual-Supervisor Sign-Off */}
             <aside
               aria-label="Selected Dossier Forensic Inspector"
-              className="artifact-sheet p-5 lg:col-span-5"
+              className="artifact-sheet min-w-0 p-4 sm:p-5 lg:col-span-5"
             >
               {selectedDossier ? (
                 <div className="space-y-4 text-xs">

@@ -105,28 +105,28 @@ export function EncryptedOutboxWorkspace({
   };
 
   return (
-    <div className="space-y-5">
-      <div className="artifact-sheet flex flex-wrap items-center justify-between gap-4 p-5">
-        <div>
+    <div className="min-w-0 space-y-5">
+      <div className="artifact-sheet flex flex-wrap items-center justify-between gap-4 p-4 sm:p-5">
+        <div className="min-w-0">
           <p className="tabular-mono text-[11px] font-bold tracking-wider text-[#4a5b52] uppercase">
             Handset AES-GCM Vault · Track 5E Feedback Loop
           </p>
-          <h1 className="font-editorial text-2xl font-bold text-[#16241d]">
+          <h1 className="font-editorial text-xl font-bold text-[#16241d] sm:text-2xl">
             Saved Reports, SMS Backup &amp; Handling Status
           </h1>
-          <p className="mt-1 text-sm text-[#4a5b52]">
+          <p className="mt-1 text-xs text-[#4a5b52] sm:text-sm">
             Reports are encrypted on this phone. Send the 160-character SMS code
             when data fails, check whether the Situation Room received and
             reviewed your report, or wipe this device vault for safety.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="grid w-full grid-cols-1 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-2.5">
           <button
             type="button"
             onClick={handleSync}
             disabled={isSyncing}
-            className="btn-tactile-primary flex min-h-11 min-w-[44px] items-center gap-2 px-4 py-2.5 text-xs disabled:opacity-50"
+            className="btn-tactile-primary flex min-h-11 min-w-[44px] items-center justify-center gap-2 px-4 py-2.5 text-xs disabled:opacity-50"
           >
             <RefreshCw
               className={`h-4 w-4 ${isSyncing ? "animate-spin" : ""}`}
@@ -142,7 +142,7 @@ export function EncryptedOutboxWorkspace({
                 setConfirmWipe(true);
                 setWipeFeedback(null);
               }}
-              className="flex min-h-11 min-w-[44px] items-center gap-1.5 border-2 border-[#b82522] bg-[#fdeceb] px-3.5 py-2.5 text-xs font-bold text-[#b82522] transition-colors hover:bg-[#b82522] hover:text-white"
+              className="flex min-h-11 min-w-[44px] items-center justify-center gap-1.5 border-2 border-[#b82522] bg-[#fdeceb] px-3.5 py-2.5 text-xs font-bold text-[#b82522] transition-colors hover:bg-[#b82522] hover:text-white"
             >
               <AlertTriangle className="h-4 w-4" aria-hidden="true" />
               <span>Emergency Wipe Vault</span>

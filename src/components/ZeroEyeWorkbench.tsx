@@ -414,18 +414,18 @@ export function ZeroEyeWorkbench({
         ] as const);
 
   return (
-    <div className="flex min-h-dvh flex-col text-[#16241d]">
-      <header className="sticky top-0 z-30 border-b-2 border-[#16241d] bg-[#fbf9f3]">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-3 py-2.5 sm:px-6">
-          <div className="flex w-full flex-wrap items-center justify-between gap-2.5 sm:w-auto">
-            <Link href="/" className="flex items-center gap-2.5">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center border-2 border-[#16241d] bg-[#16241d] text-[#f1cf4a] shadow-[3px_3px_0_#116a43]">
+    <div className="flex min-h-dvh flex-col overflow-x-clip text-[#16241d]">
+      <header className="z-30 border-b-2 border-[#16241d] bg-[#fbf9f3] sm:sticky sm:top-0">
+        <div className="mx-auto flex max-w-7xl flex-col gap-2.5 px-3 py-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-6">
+          <div className="flex w-full items-center justify-between gap-2 sm:w-auto">
+            <Link href="/" className="flex min-w-0 shrink-0 items-center gap-2">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center border-2 border-[#16241d] bg-[#16241d] text-[#f1cf4a] shadow-[3px_3px_0_#116a43] sm:h-11 sm:w-11">
                 <Shield className="h-5 w-5" aria-hidden="true" />
               </div>
               <div className="leading-tight">
                 <span
                   translate="no"
-                  className="font-editorial text-xl font-bold tracking-tight text-[#16241d]"
+                  className="font-editorial text-lg font-bold tracking-tight text-[#16241d] sm:text-xl"
                 >
                   ZeroEye
                 </span>
@@ -435,15 +435,15 @@ export function ZeroEyeWorkbench({
               </div>
             </Link>
 
-            <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
+            <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
               {authSession ? (
-                <div className="flex min-w-0 max-w-full items-center gap-2 border-2 border-[#16241d] bg-[#f3eee2] px-2.5 py-1">
-                  <div className="flex min-w-0 items-center gap-1.5 text-xs">
+                <div className="flex min-w-0 items-center gap-1.5 border-2 border-[#16241d] bg-[#f3eee2] px-2 py-1 sm:gap-2 sm:px-2.5">
+                  <div className="flex min-w-0 items-center gap-1 text-xs">
                     <User
                       className="h-3.5 w-3.5 shrink-0 text-[#116a43]"
                       aria-hidden="true"
                     />
-                    <span className="max-w-[140px] truncate font-bold text-[#16241d]">
+                    <span className="max-w-[92px] truncate font-bold text-[#16241d] sm:max-w-[140px]">
                       {authSession.name}
                     </span>
                     <span className="tabular-mono hidden bg-[#16241d] px-1.5 py-0.5 text-[10px] font-bold text-[#f1cf4a] sm:inline">
@@ -453,7 +453,7 @@ export function ZeroEyeWorkbench({
                   <button
                     type="button"
                     onClick={handleSignOut}
-                    className="btn-tactile-paper min-h-9 px-2.5 py-1 text-xs"
+                    className="btn-tactile-paper min-h-9 shrink-0 px-2 py-1 text-[11px] sm:px-2.5 sm:text-xs"
                   >
                     Sign Out
                   </button>
@@ -462,14 +462,15 @@ export function ZeroEyeWorkbench({
                 <button
                   type="button"
                   onClick={() => setIsOnboardingOpen(true)}
-                  className="btn-tactile-primary flex min-h-11 items-center gap-1.5 px-3.5 py-2 text-xs"
+                  className="btn-tactile-primary flex min-h-10 shrink-0 items-center gap-1.5 px-3 py-1.5 text-xs sm:min-h-11 sm:px-3.5 sm:py-2"
                 >
                   <User className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Enroll / Sign In</span>
+                  <span>Enroll</span>
+                  <span className="hidden sm:inline">/ Sign In</span>
                 </button>
               ) : null}
 
-              <div className="hidden min-h-11 items-center gap-2 border-2 border-[#16241d]/30 bg-[#f3eee2] px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-[#16241d] sm:flex">
+              <div className="hidden min-h-11 items-center gap-2 border-2 border-[#16241d]/30 bg-[#f3eee2] px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-[#16241d] md:flex">
                 <span
                   className={`h-2.5 w-2.5 rounded-full ${
                     isOnline ? "bg-[#116a43]" : "bg-[#965307]"
@@ -484,7 +485,8 @@ export function ZeroEyeWorkbench({
               <button
                 type="button"
                 onClick={() => setIsLimitationsOpen(true)}
-                className="btn-tactile-paper flex min-h-11 min-w-[44px] items-center gap-1.5 px-3 py-2 text-xs whitespace-nowrap"
+                aria-label="System Boundaries"
+                className="btn-tactile-paper flex min-h-10 min-w-[40px] shrink-0 items-center justify-center gap-1.5 px-2.5 py-1.5 text-xs whitespace-nowrap sm:min-h-11 sm:min-w-[44px] sm:px-3 sm:py-2"
               >
                 <Info className="h-4 w-4 text-[#116a43]" aria-hidden="true" />
                 <span className="hidden sm:inline">System Boundaries</span>
@@ -494,7 +496,9 @@ export function ZeroEyeWorkbench({
 
           <nav
             aria-label="Primary Workspaces"
-            className="scrollbar-none flex w-full items-center gap-1.5 overflow-x-auto border-2 border-[#16241d] bg-[#f3eee2] p-1 sm:w-auto"
+            className={`grid w-full gap-1.5 border-2 border-[#16241d] bg-[#f3eee2] p-1 sm:flex sm:w-auto sm:items-center ${
+              navItems.length > 1 ? "grid-cols-2" : "grid-cols-1"
+            }`}
           >
             {navItems.map((item) => {
               const Icon = item.icon;
@@ -505,17 +509,17 @@ export function ZeroEyeWorkbench({
                   type="button"
                   aria-current={active ? "page" : undefined}
                   onClick={() => switchWorkspace(item.id)}
-                  className={`flex min-h-10 min-w-[44px] shrink-0 items-center gap-1.5 px-3.5 py-2 text-xs font-bold whitespace-nowrap transition-colors ${
+                  className={`flex min-h-10 min-w-0 items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-bold whitespace-nowrap transition-colors sm:px-3.5 ${
                     active
                       ? "border-2 border-[#16241d] bg-[#f1cf4a] text-[#16241d] shadow-[2px_2px_0_#16241d]"
                       : "border-2 border-transparent text-[#4a5b52] hover:bg-[#fbf9f3] hover:text-[#16241d]"
                   }`}
                 >
                   <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>{item.label}</span>
+                  <span className="truncate">{item.label}</span>
                   {"count" in item && item.count !== undefined && (
                     <span
-                      className={`tabular-mono px-1.5 py-0.5 text-[11px] font-bold ${
+                      className={`tabular-mono shrink-0 px-1.5 py-0.5 text-[11px] font-bold ${
                         active
                           ? "bg-[#16241d] text-[#fbf9f3]"
                           : "border border-[#16241d]/25 bg-[#fbf9f3] text-[#16241d]"
@@ -533,7 +537,7 @@ export function ZeroEyeWorkbench({
 
       <main
         id="main-workspace"
-        className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 sm:px-6"
+        className="mx-auto w-full max-w-7xl flex-1 px-3 py-4 sm:px-6 sm:py-5"
       >
         {activeTab === "capture" && (
           <FieldCaptureWorkspace

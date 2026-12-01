@@ -63,7 +63,7 @@ export function DossierInspectorModal({
       id="dossier-inspector-dialog"
       aria-labelledby="inspector-dialog-title"
       {...({ closedby: "any" } as React.DialogHTMLAttributes<HTMLDialogElement>)}
-      className="m-auto w-full max-w-4xl border-2 border-[#16241d] bg-[#fbf9f3] p-0 text-[#16241d] shadow-[6px_6px_0_#16241d]"
+      className="m-auto w-[calc(100vw-1.5rem)] max-w-4xl max-h-[90dvh] border-2 border-[#16241d] bg-[#fbf9f3] p-0 text-[#16241d] shadow-[6px_6px_0_#16241d]"
     >
       {dossier && (
         <>
