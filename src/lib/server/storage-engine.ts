@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import {
   SMSHeartbeatAnchor,
@@ -47,10 +48,7 @@ export class FileBackedDurableStorageEngine implements DurableStorageEngine {
   };
 
   constructor(filePath?: string) {
-    this.filePath =
-      filePath ||
-      process.env.ZEROEYE_STORAGE_FILE ||
-      path.join(process.cwd(), "data", "situation_room_store.json");
+    this.filePath = this._resolveWritablePath(filePath);
     this.state = {
       dossiers: {},
       smsAnchors: {},
@@ -61,6 +59,34 @@ export class FileBackedDurableStorageEngine implements DurableStorageEngine {
     };
     this._ensureDir();
     this._load();
+  }
+
+  private _resolveWritablePath(explicitPath?: string): string {
+    if (explicitPath) return explicitPath;
+    if (process.env.ZEROEYE_STORAGE_FILE) return process.env.ZEROEYE_STORAGE_FILE;
+
+    // On Vercel / serverless platforms, process.cwd() (/var/task) is read-only.
+    // Always use os.tmpdir() (/tmp) there, or fall back to /tmp if data/ isn't writable.
+    const tmpFallback = path.join(os.tmpdir(), "zeroeye_situation_room_store.json");
+    if (process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME) {
+      return tmpFallback;
+    }
+
+    const defaultPath = path.join(
+      process.cwd(),
+      "data",
+      "situation_room_store.json"
+    );
+    try {
+      const dir = path.dirname(defaultPath);
+      if (!fs.existsSync(dir)) {
+        fs.mkdirSync(dir, { recursive: true });
+      }
+      fs.accessSync(dir, fs.constants.W_OK);
+      return defaultPath;
+    } catch {
+      return tmpFallback;
+    }
   }
 
   private _ensureDir() {
@@ -93,17 +119,22 @@ export class FileBackedDurableStorageEngine implements DurableStorageEngine {
   }
 
   private _save() {
-    this._ensureDir();
-    const tmp = `${this.filePath}.tmp.${Date.now()}_${Math.random()
-      .toString(36)
-      .slice(2)}`;
-    fs.writeFileSync(tmp, JSON.stringify(this.state, null, 2), "utf-8");
-    fs.renameSync(tmp, this.filePath);
+    try {
+      this._ensureDir();
+      const tmp = `${this.filePath}.tmp.${Date.now()}_${Math.random()
+        .toString(36)
+        .slice(2)}`;
+      fs.writeFileSync(tmp, JSON.stringify(this.state, null, 2), "utf-8");
+      fs.renameSync(tmp, this.filePath);
+    } catch (err) {
+      // Never crash requests with HTTP 500 on read-only filesystems; state stays intact in memory.
+      console.warn("Storage persistence fallback (in-memory only):", err);
+    }
   }
 
   get isSeeded(): boolean {
     this._load();
-    return this.state.seeded || Object.keys(this.state.dossiers).length > 0;
+    return Object.keys(this.state.dossiers).length > 0;
   }
 
   setSeeded(val: boolean) {

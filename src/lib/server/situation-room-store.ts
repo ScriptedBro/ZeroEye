@@ -100,11 +100,28 @@ async function signCanonicalWithCryptoKey(
   return `0x${bytesToHex(new Uint8Array(buf))}`;
 }
 
+let seedInFlightPromise: Promise<void> | null = null;
+
 export async function ensureSeededSituationRoom(): Promise<void> {
   const engine = getDefaultStorageEngine();
   const existing = await engine.listDossiers();
-  if (engine.isSeeded || existing.length > 0) return;
-  engine.setSeeded(true);
+  if (existing.length > 0) return;
+
+  if (seedInFlightPromise) {
+    await seedInFlightPromise;
+    return;
+  }
+
+  seedInFlightPromise = _runSeedSituationRoom().finally(() => {
+    seedInFlightPromise = null;
+  });
+  await seedInFlightPromise;
+}
+
+async function _runSeedSituationRoom(): Promise<void> {
+  const engine = getDefaultStorageEngine();
+  const existing = await engine.listDossiers();
+  if (existing.length > 0) return;
 
   // Generate fresh ephemeral ECDSA P-256 keypairs at seed time (zero hardcoded private keys in repo)
   const seedSupKeys: Record<
@@ -360,6 +377,7 @@ export async function ensureSeededSituationRoom(): Promise<void> {
       allowOverwrite: true,
     });
   }
+  engine.setSeeded(true);
 }
 
 export function registerSmsAnchor(anchor: SMSHeartbeatAnchor): SMSHeartbeatAnchor {

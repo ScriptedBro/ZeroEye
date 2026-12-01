@@ -63,18 +63,31 @@ export function ForensicVerifierWorkspace({
     setIsLoadingSample(true);
     setParseError(null);
     try {
-      const res = await fetch("/api/sample-dossier");
-      const data = await res.json();
+      const res = await fetch("/api/sample-dossier", { cache: "no-store" });
+      const rawText = await res.text();
+      let data: { dossier?: ZeroEyeDossier; error?: string } | null = null;
+      try {
+        data = JSON.parse(rawText);
+      } catch {
+        data = null;
+      }
       if (!res.ok || !data?.dossier) {
-        setParseError(data?.error || "Could not load sample dossier.");
+        setParseError(
+          data?.error ||
+            `Could not load sample dossier (HTTP ${res.status}).`
+        );
         return;
       }
       const jsonStr = JSON.stringify(data.dossier, null, 2);
       setVerifierJsonInput(jsonStr);
       setOriginalVerifierJson(jsonStr);
       setMutatedLeafIndices([]);
-    } catch {
-      setParseError("Unable to reach sample dossier service.");
+    } catch (err) {
+      setParseError(
+        err instanceof Error
+          ? `Unable to reach sample dossier service: ${err.message}`
+          : "Unable to reach sample dossier service."
+      );
     } finally {
       setIsLoadingSample(false);
     }
@@ -89,11 +102,34 @@ export function ForensicVerifierWorkspace({
 
   const runVerificationOnJsonString = useCallback(async (jsonStr: string) => {
     if (!jsonStr.trim()) return;
+    let parsed: ZeroEyeDossier;
     try {
-      const parsed = JSON.parse(jsonStr) as ZeroEyeDossier;
-      setParseError(null);
-      if (!parsed.zkLocation || !parsed.merkleSeal) return;
+      parsed = JSON.parse(jsonStr) as ZeroEyeDossier;
+    } catch (err) {
+      setParseError(
+        err instanceof Error
+          ? `Invalid JSON manifest syntax: ${err.message}`
+          : "Invalid JSON manifest syntax."
+      );
+      return;
+    }
 
+    setParseError(null);
+    if (!parsed.zkLocation || !parsed.merkleSeal) {
+      setParseError(
+        "JSON manifest is missing required zkLocation or merkleSeal fields."
+      );
+      return;
+    }
+
+    if (typeof globalThis === "undefined" || !globalThis.crypto?.subtle) {
+      setParseError(
+        "Browser WebCrypto (crypto.subtle) requires HTTPS or localhost. Open ZeroEye over HTTPS (or localhost) to run offline cryptographic verification."
+      );
+      return;
+    }
+
+    try {
       const merkleCheck = await verifyMerkleSealIntegrity(parsed.merkleSeal);
       const leafCheck = await verifyDossierLeafPreimages(parsed);
       let zkValid = false;
@@ -135,7 +171,9 @@ export function ForensicVerifierWorkspace({
       });
     } catch (err) {
       setParseError(
-        err instanceof Error ? err.message : "Invalid JSON manifest syntax."
+        err instanceof Error
+          ? `Verification error: ${err.message}`
+          : "Cryptographic verification failed unexpectedly."
       );
     }
   }, []);
@@ -423,7 +461,7 @@ export function ForensicVerifierWorkspace({
             role="alert"
             className="border-2 border-[#b82522] bg-[#fdeceb] px-3 py-2 text-xs font-semibold text-[#b82522]"
           >
-            JSON syntax error: {parseError}
+            {parseError}
           </p>
         )}
 
